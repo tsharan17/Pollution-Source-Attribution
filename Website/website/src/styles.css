@@ -281,3 +281,4 @@
 .metric-row.five .metric-meta{margin-top:auto;min-height:38px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px}
 @media(min-width:821px){.grid.sensor-detail-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr}}
 .sensor-detail-grid>.panel{display:flex;flex-direction:column}
+.phase-main p.size-hint{margin-top:10px;font-size:12px;color:var(--muted)}.phase-main p.size-hint b{color:var(--soft);font-weight:600}
