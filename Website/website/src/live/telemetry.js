@@ -53,6 +53,7 @@ export function validateTelemetry(packet, { requirePosition = true } = {}) {
     if (gps.fixValid && (gps.latitudeDeg === null || gps.longitudeDeg === null || !gps.timestamp || gps.fixStatus === 'no_fix')) errors.push('A valid GPS fix requires coordinates, a timestamp and a non-no-fix status.');
     if (!gps.fixValid && gps.fixStatus !== 'no_fix' && gps.fixStatus !== 'unknown') errors.push('An invalid GPS fix cannot claim a 2D or 3D fix.');
   }
+  if (isRecord(packet.gps) && packet.gps.source !== undefined && !['gps', 'laptop_os', 'laptop_browser', 'fixed_site'].includes(packet.gps.source)) errors.push('gps.source is invalid.');
   // optional MQ gas sensor block (PolSo bridge). Older packets without it stay valid.
   if (packet.mq !== undefined && packet.mq !== null) {
     const mq = packet.mq;

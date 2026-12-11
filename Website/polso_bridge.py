@@ -24,6 +24,7 @@ import os
 import queue
 import re
 import statistics
+import subprocess
 import sys
 import threading
 import time
@@ -123,11 +124,116 @@ class Hub:
 
 
 # --------------------------------------------------------------------------------------
+class Locator:
+    """Where the node is. The board has no GPS, so the position comes from the laptop it is plugged into:
+       1. a fixed site given with --lat/--lon (never changes), else
+       2. Windows Location Services (Wi-Fi / IP / the laptop's own GPS if it has one), read with PowerShell
+          every 2 min, else
+       3. the browser's location (the dashboard page asks once and posts it to /api/position).
+       Every position is labelled with its source and accuracy; it is never called GPS."""
+    PS = ("Add-Type -AssemblyName System.Device;"
+          "$w=New-Object System.Device.Location.GeoCoordinateWatcher('High');$w.Start();$i=0;"
+          "while(($w.Status -ne 'Ready') -and ($w.Permission -ne 'Denied') -and ($i -lt 150)){Start-Sleep -Milliseconds 100;$i++};"
+          "$c=$w.Position.Location;"
+          "if($w.Permission -eq 'Denied'){'DENIED'}elseif($c.IsUnknown){'UNKNOWN '+$w.Status}"
+          "else{[string]::Format([Globalization.CultureInfo]::InvariantCulture,'OK {0} {1} {2}',$c.Latitude,$c.Longitude,$c.HorizontalAccuracy)};$w.Stop()")
+    MAX_AGE_S = 30 * 60
+
+    def __init__(self, fixed=None, use_laptop=True):
+        self.lock = threading.Lock()
+        self.fixed = fixed
+        self.use_laptop = use_laptop and fixed is None
+        self.os_pos = None          # {"lat","lon","acc","t"}
+        self.browser_pos = None
+        self.os_state = "off" if not self.use_laptop else ("starting" if os.name == "nt" else "not Windows")
+        self.browser_state = "not asked yet" if self.use_laptop else "off"
+
+    def start(self):
+        if self.use_laptop and os.name == "nt":
+            threading.Thread(target=self._os_loop, daemon=True).start()
+
+    def _os_loop(self):
+        while True:
+            self.read_windows()
+            time.sleep(120 if self.os_pos else 30)
+
+    def read_windows(self):
+        try:
+            out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", self.PS],
+                                 capture_output=True, text=True, timeout=30,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+        except Exception as e:                                       # no PowerShell, timeout, ...
+            with self.lock:
+                self.os_state = f"error: {type(e).__name__}"
+            return
+        self.parse_windows(out)
+
+    def parse_windows(self, out, now=None):
+        now = time.time() if now is None else now
+        parts = out.split()
+        with self.lock:
+            if parts[:1] == ["OK"] and len(parts) >= 3:
+                try:
+                    lat, lon = float(parts[1]), float(parts[2])
+                    acc = float(parts[3]) if len(parts) > 3 else float("nan")
+                except ValueError:
+                    self.os_state = "unreadable answer"
+                    return
+                if -90 <= lat <= 90 and -180 <= lon <= 180 and not (lat == 0 and lon == 0):
+                    self.os_pos = {"lat": lat, "lon": lon, "acc": acc if acc == acc and 0 <= acc < 100000 else None, "t": now}
+                    self.os_state = "ok"
+            elif parts[:1] == ["DENIED"]:
+                self.os_state = "denied (Windows Settings > Privacy > Location: allow desktop apps)"
+            else:
+                self.os_state = "no fix yet (Windows Location Services on?)"
+
+    def set_browser(self, lat, lon, acc, now=None):
+        now = time.time() if now is None else now
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            return False
+        with self.lock:
+            if not self.use_laptop:
+                return False
+            self.browser_pos = {"lat": lat, "lon": lon, "acc": acc if acc is not None and 0 <= acc < 100000 else None, "t": now}
+            self.browser_state = "ok"
+            return True
+
+    def set_browser_state(self, text):
+        with self.lock:
+            if self.use_laptop:
+                self.browser_state = str(text)[:120]
+
+    def current(self, now=None):
+        """-> {"lat","lon","acc","t","source"} or None"""
+        now = time.time() if now is None else now
+        if self.fixed:
+            return {"lat": self.fixed[0], "lon": self.fixed[1], "acc": None, "t": now, "source": "fixed_site"}
+        with self.lock:
+            cands = [(p, s) for p, s in ((self.os_pos, "laptop_os"), (self.browser_pos, "laptop_browser"))
+                     if p and now - p["t"] <= self.MAX_AGE_S]
+        if not cands:
+            return None
+        # the better accuracy wins; unknown accuracy counts as 5 km
+        p, s = min(cands, key=lambda c: c[0]["acc"] if c[0]["acc"] is not None else 5000)
+        return dict(p, source=s)
+
+    def info(self):
+        cur = self.current()
+        with self.lock:
+            return {"mode": "fixed_site" if self.fixed else ("laptop" if self.use_laptop else "off"),
+                    "windows": self.os_state, "browser": self.browser_state,
+                    "position": None if not cur else {"latitudeDeg": cur["lat"], "longitudeDeg": cur["lon"],
+                                                      "accuracyM": cur["acc"], "source": cur["source"],
+                                                      "timestamp": utc_iso(cur["t"])}}
+
+
 class Translator:
     """Board text lines in -> telemetry packets out. Used by both the serial and replay modes."""
 
-    def __init__(self, hub, device_id, site=None, replay=False, fw_version=None):
+    def __init__(self, hub, device_id, site=None, replay=False, fw_version=None, locator=None):
         self.hub, self.device_id, self.site = hub, device_id, site        # site = (lat, lon) or None
+        # where positions come from; a replay never borrows today's laptop position
+        self.locator = locator or Locator(fixed=site, use_laptop=False)
         self.replay = replay
         self.fw_version = fw_version
         self.boot_n = 0
@@ -280,9 +386,13 @@ class Translator:
               "status": "ok" if mq_rows else "fault",
               "phase": {"warming": "heating", "baseline": "baseline", "running": "running"}.get(self.phase, "unknown")}
         ts = utc_iso(now)
-        if self.site:
-            gps = {"fixValid": True, "fixStatus": "unknown", "latitudeDeg": self.site[0], "longitudeDeg": self.site[1],
-                   "timestamp": ts, "horizontalAccuracyM": None, "hdop": None, "satellites": None}
+        pos = self.locator.current(now)
+        if pos:
+            # fixStatus 'unknown' = a position that is not a satellite fix (laptop / fixed site); 'source' says which
+            gps = {"fixValid": True, "fixStatus": "unknown", "latitudeDeg": round(pos["lat"], 6), "longitudeDeg": round(pos["lon"], 6),
+                   "timestamp": ts if pos["source"] == "fixed_site" else utc_iso(pos["t"]),
+                   "horizontalAccuracyM": None if pos["acc"] is None else round(pos["acc"], 1), "hdop": None, "satellites": None,
+                   "source": pos["source"]}
         else:
             gps = {"fixValid": False, "fixStatus": "no_fix", "latitudeDeg": None, "longitudeDeg": None,
                    "timestamp": None, "horizontalAccuracyM": None, "hdop": None, "satellites": None}
@@ -420,7 +530,7 @@ def load_site_handler():
     return mod.WebsiteHandler
 
 
-def make_handler(hub, info):
+def make_handler(hub, info, locator):
     Base = load_site_handler()
 
     class Handler(Base):
@@ -437,7 +547,34 @@ def make_handler(hub, info):
                 return
             if path == "/api/stream":
                 return self.stream()
+            if path == "/api/position":
+                return self.send_json(locator.info())
             return super().do_GET()
+
+        def send_json(self, obj, code=200):
+            body = json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            # only the dashboard page on this laptop posts here (the server listens on 127.0.0.1 only)
+            if urlsplit(self.path).path != "/api/position":
+                return self.send_json({"ok": False}, 404)
+            try:
+                n = min(int(self.headers.get("Content-Length") or 0), 2000)
+                d = json.loads(self.rfile.read(n) or b"{}")
+                if d.get("error"):
+                    locator.set_browser_state(d["error"])
+                    return self.send_json({"ok": True})
+                acc = d.get("accuracyM")
+                ok = locator.set_browser(float(d["latitudeDeg"]), float(d["longitudeDeg"]), None if acc is None else float(acc))
+                return self.send_json({"ok": ok})
+            except (ValueError, KeyError, TypeError):
+                return self.send_json({"ok": False}, 400)
 
         def stream(self):
             try:
@@ -489,6 +626,8 @@ def main():
     ap.add_argument("--http-port", type=int, default=8768, help="website port (default 8768)")
     ap.add_argument("--lat", type=float, help="fixed site latitude (optional; this node has no GPS)")
     ap.add_argument("--lon", type=float, help="fixed site longitude (optional)")
+    ap.add_argument("--no-location", action="store_true",
+                    help="do not use the laptop's location (Windows Location Services / browser)")
     ap.add_argument("--device-id", default="POLSO-NUCLEO-G474RE")
     ap.add_argument("--replay", metavar="RAW_TXT", help="play a recorded raw.txt instead of opening the board")
     ap.add_argument("--speed", type=float, default=20.0, help="replay speed factor (default 20x)")
@@ -515,11 +654,13 @@ def main():
         sys.exit(f"website folder not found next to this script: {SITE}")
 
     hub = Hub()
-    tr = Translator(hub, a.device_id, site=site, replay=bool(a.replay))
+    locator = Locator(fixed=site, use_laptop=not (a.no_location or a.replay))
+    locator.start()
+    tr = Translator(hub, a.device_id, site=site, replay=bool(a.replay), locator=locator)
     info = {"bridge": "polso_bridge", "version": 1, "mode": "replay" if a.replay else "serial",
             "port": None if a.replay else a.port, "positionOptional": True,
             "fixedSite": site is not None, "replay": bool(a.replay),
-            "speed": a.speed if a.replay else 1.0}
+            "speed": a.speed if a.replay else 1.0, "location": locator.info()["mode"]}
     if a.replay:
         ReplayReader(a.replay, tr, hub, a.speed, a.loop).start()
     else:
@@ -528,10 +669,12 @@ def main():
         print(f"[bridge] saving the board's raw text to {log_path}", flush=True)
         SerialReader(a.port, tr, hub, log_path).start()
 
-    srv = Server(("127.0.0.1", a.http_port), make_handler(hub, info))
+    srv = Server(("127.0.0.1", a.http_port), make_handler(hub, info, locator))
     url = f"http://127.0.0.1:{a.http_port}/live/dashboard"
     print(f"[bridge] website + live feed at {url}", flush=True)
-    print("[bridge] position: " + (f"fixed site {site[0]}, {site[1]} (not GPS)" if site else "none (this node has no GPS) - samples are listed and charted, not placed on the map"), flush=True)
+    print("[bridge] position: " + (f"fixed site {site[0]}, {site[1]} (not GPS)" if site else
+          "laptop location (Windows Location Services, else the browser asks once) - not GPS" if locator.use_laptop else
+          "none - samples are listed and charted, not placed on the map"), flush=True)
     print("[bridge] press Ctrl+C to stop", flush=True)
     if not a.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()

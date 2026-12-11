@@ -1,4 +1,4 @@
-import { getLiveState, selectObservation, subscribeLive } from '../../live/store.js';
+import { getLiveState, selectObservation, subscribeLive, POSITION_SOURCE } from '../../live/store.js';
 
 let leafletLoad;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -22,7 +22,7 @@ function loadLeaflet() {
 
 export function mountLiveMap(root) {
   if (!root) return { update() {}, destroy() {} };
-  let disposed = false, map = null, deviceMarker = null, routeLine = null, library = null, filterMs = 86_400_000, autoCentered = false;
+  let disposed = false, map = null, deviceMarker = null, accuracyCircle = null, routeLine = null, library = null, filterMs = 86_400_000, autoCentered = false;
   const sampleMarkers = new Map();
   const layers = { device: true, samples: true, route: true };
   const statusEl = root.querySelector('[data-live-map-status]');
@@ -42,7 +42,7 @@ export function mountLiveMap(root) {
     const attributed = selected.attribution;
     evidenceEl.textContent = selected.provenance === 'TEST_FIXTURE' ? 'TEST FIXTURE · SYNTHETIC ROUTE' : selected.quality;
     badgeEl.innerHTML = selected.provenance === 'TEST_FIXTURE' ? '<span class="evidence demo-data">TEST FIXTURE</span>' : '<span class="evidence live-measured">LIVE MEASURED</span>';
-    inspector.innerHTML = `<div class="selected-sample-title"><b>${escape(selected.id)}</b><span>${escape(selected.quality)}</span></div><div class="sample-location">${selected.gps ? `<b>${number(selected.gps.latitudeDeg)}°, ${number(selected.gps.longitudeDeg)}°</b><small>${time(selected.timestamp)} · GPS ${number(selected.gps.accuracyM, 1)} m · ${escape(selected.gps.fixStatus.toUpperCase())}</small>` : `<b>NO POSITION</b><small>${time(selected.timestamp)} · this sample has no GPS fix, so it is not drawn on the map</small>`}</div><div class="sample-reading-grid">${[['PM1',selected.pm.pm1UgM3,'µg/m³'],['PM2.5',selected.pm.pm25UgM3,'µg/m³'],['PM10',selected.pm.pm10UgM3,'µg/m³'],['Raw gas resistance',selected.bme688.gasResistanceOhm,'Ω'],['Temperature',selected.bme688.temperatureC,'°C'],['Humidity',selected.bme688.relativeHumidityPct,'%'],['Pressure',selected.bme688.pressureHpa,'hPa']].map(([name,value,unit])=>`<div><span>${name}</span><b>${number(value, 2)} ${value==null?'':unit}</b></div>`).join('')}</div><div class="sample-prediction"><span>SOURCE ATTRIBUTION</span><b>${attributed?`${escape(attributed.category.replaceAll('_',' ').toUpperCase())} · MODEL PREDICTION`:'NOT AVAILABLE'}</b><small>${attributed?`Confidence ${attributed.confidence==null?'NOT SUPPLIED':`${number(attributed.confidence*100,1)}%`} · model ${escape(attributed.modelVersion||'not provided')}`:'No classifier output was present in this sample.'} This is not a verified emitter identity.</small></div><span class="sample-provenance">${escape(selected.provenance)} · ${time(selected.windowStart)} – ${time(selected.timestamp)}</span>`;
+    inspector.innerHTML = `<div class="selected-sample-title"><b>${escape(selected.id)}</b><span>${escape(selected.quality)}</span></div><div class="sample-location">${selected.gps ? `<b>${number(selected.gps.latitudeDeg)}°, ${number(selected.gps.longitudeDeg)}°</b><small>${time(selected.timestamp)} · ${escape(POSITION_SOURCE[selected.gps.source] || 'POSITION')}${selected.gps.accuracyM != null ? ` · ±${number(selected.gps.accuracyM, 0)} m` : ''}</small>` : `<b>NO POSITION</b><small>${time(selected.timestamp)} · this sample has no position, so it is not drawn on the map</small>`}</div><div class="sample-reading-grid">${[['PM1',selected.pm.pm1UgM3,'µg/m³'],['PM2.5',selected.pm.pm25UgM3,'µg/m³'],['PM10',selected.pm.pm10UgM3,'µg/m³'],['Raw gas resistance',selected.bme688.gasResistanceOhm,'Ω'],['Temperature',selected.bme688.temperatureC,'°C'],['Humidity',selected.bme688.relativeHumidityPct,'%'],['Pressure',selected.bme688.pressureHpa,'hPa']].map(([name,value,unit])=>`<div><span>${name}</span><b>${number(value, 2)} ${value==null?'':unit}</b></div>`).join('')}</div><div class="sample-prediction"><span>SOURCE ATTRIBUTION</span><b>${attributed?`${escape(attributed.category.replaceAll('_',' ').toUpperCase())} · MODEL PREDICTION`:'NOT AVAILABLE'}</b><small>${attributed?`Confidence ${attributed.confidence==null?'NOT SUPPLIED':`${number(attributed.confidence*100,1)}%`} · model ${escape(attributed.modelVersion||'not provided')}`:'No classifier output was present in this sample.'} This is not a verified emitter identity.</small></div><span class="sample-provenance">${escape(selected.provenance)} · ${time(selected.windowStart)} – ${time(selected.timestamp)}</span>`;
   };
 
   const updateMap = state => {
@@ -53,10 +53,16 @@ export function mountLiveMap(root) {
       const point = [state.currentPosition.latitudeDeg, state.currentPosition.longitudeDeg];
       const stale = ageStatus.includes('STALE') || ageStatus.includes('NO FIX');
       const options = { radius: 9, color: stale ? '#ffd07a' : '#40f0bd', weight: 3, fillColor: stale ? '#ad7622' : '#11aa8d', fillOpacity: .9, className: stale ? 'map-device-marker stale' : 'map-device-marker' };
+      const acc = state.currentPosition.accuracyM;
+      if (acc != null && acc > 0) {
+        if (!accuracyCircle) accuracyCircle = L.circle(point, { radius: acc, color: '#40f0bd', weight: 1, opacity: .6, fillColor: '#40f0bd', fillOpacity: .08, interactive: false });
+        accuracyCircle.setLatLng(point).setRadius(acc);
+        if (layers.device) accuracyCircle.addTo(map); else map.removeLayer(accuracyCircle);
+      } else if (accuracyCircle) map.removeLayer(accuracyCircle);
       if (!deviceMarker) deviceMarker = L.circleMarker(point, options).addTo(map);
       else deviceMarker.setLatLng(point).setStyle(options);
       const freshness = state.freshness === 'STALE DATA' ? ' · STALE PACKET' : '';
-      deviceMarker.bindPopup(`<b>POLSO-19 mobile prototype</b><br>${escape(state.connectionStatus)}${freshness}<br>Last valid fix: ${time(state.currentPosition.timestamp)}<br>Accuracy: ${number(state.currentPosition.accuracyM, 1)} m<br><small>Prototype position only · not an emitter location</small>`);
+      deviceMarker.bindPopup(`<b>PolSo node (on this laptop)</b><br>${escape(state.connectionStatus)}${freshness}<br>${escape(POSITION_SOURCE[state.currentPosition.source] || 'Position')}<br>Position time: ${time(state.currentPosition.timestamp)}<br>Accuracy: ${state.currentPosition.accuracyM == null ? 'not reported' : `±${number(state.currentPosition.accuracyM, 0)} m (circle)`}<br><small>Where the node is · not an emitter location</small>`);
       if (layers.device) deviceMarker.addTo(map); else map.removeLayer(deviceMarker);
     } else if (deviceMarker) map.removeLayer(deviceMarker);
 
@@ -93,7 +99,7 @@ export function mountLiveMap(root) {
     }
     if (!state.currentPosition && visibleObservations.length === 0) statusEl.textContent = 'Basemap is available. No device fix or location-linked observation is connected.';
     else if (state.evidence === 'TEST_FIXTURE') statusEl.textContent = `${visibleObservations.length} synthetic test samples · fixture coordinates are not a device location.`;
-    else statusEl.textContent = `${state.gpsStatus} · last valid prototype fix ${time(state.currentPosition?.timestamp)}.`;
+    else statusEl.textContent = `${state.gpsStatus} · position from ${time(state.currentPosition?.timestamp)} · ${visibleObservations.length} samples (a stationary laptop puts them on one spot).`;
     if (deviceMarker && state.currentPosition) deviceMarker.setStyle({ opacity: layers.device ? 1 : 0, fillOpacity: layers.device ? .9 : 0 });
     renderSelected(state);
   };

@@ -40,7 +40,7 @@ test('position-optional mode stores samples without coordinates and never invent
   assert.ok(o, 'sample stored');
   assert.equal(o.gps, null);
   assert.equal(s.currentPosition, null);
-  assert.equal(s.gpsStatus, 'NO GPS FITTED');
+  assert.equal(s.gpsStatus, 'NO POSITION YET');
   assert.equal(s.evidence, 'LIVE_MEASURED');
 });
 
@@ -75,4 +75,17 @@ test('optional MQ block: validated, kept with the sample, and older packets with
   const bad2 = packet(52); bad2.mq = { outputMv: 1000, cleanAirMv: null, ratioToCleanAir: null, status: 'great' };
   assert.equal(validateTelemetry(bad2, { requirePosition: false }).valid, false);
   assert.equal(validateTelemetry(packet(53), { requirePosition: false }).valid, true);
+});
+
+test('laptop location: labelled as laptop (not GPS), kept with samples, bad source rejected', () => {
+  setPositionRequired(false);
+  const p = packet(60, { site: true });
+  p.gps.source = 'laptop_os'; p.gps.horizontalAccuracyM = 40;
+  assert.equal(acceptTelemetry(p, 'test').accepted, true);
+  const s = getLiveState();
+  assert.equal(s.gpsStatus, 'LAPTOP LOCATION · WINDOWS (NOT GPS)');
+  assert.equal(s.currentPosition.source, 'laptop_os');
+  assert.equal(s.observations.find(x => x.id === 'S-60').gps.source, 'laptop_os');
+  const bad = packet(61, { site: true }); bad.gps.source = 'satellite-ish';
+  assert.equal(validateTelemetry(bad, { requirePosition: false }).valid, false);
 });

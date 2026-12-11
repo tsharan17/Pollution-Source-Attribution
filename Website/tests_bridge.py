@@ -64,6 +64,26 @@ class T(unittest.TestCase):
     def test_warming_status_has_progress(self):
         self.tr.feed(">> WARMING 60/180 s", now=10.0)
         st = self.hub.status; self.assertEqual((st["state"], st["done"], st["total"]), ("warming", 60, 180)); self.assertIn("at", st)
+    def test_laptop_location_windows_and_browser(self):
+        loc = b.Locator(use_laptop=True)
+        self.assertIsNone(loc.current())
+        loc.parse_windows("DENIED"); self.assertIn("denied", loc.os_state); self.assertIsNone(loc.current())
+        loc.parse_windows("OK 17.3850 78.4867 65", now=100.0)
+        c = loc.current(now=110.0); self.assertEqual((c["lat"], c["lon"], c["acc"], c["source"]), (17.385, 78.4867, 65.0, "laptop_os"))
+        loc.set_browser(17.4, 78.5, 20.0, now=105.0)                      # better accuracy wins
+        self.assertEqual(loc.current(now=110.0)["source"], "laptop_browser")
+        self.assertIsNone(loc.current(now=105.0 + 31 * 60))              # older than 30 min: not used
+        loc.parse_windows("OK 0 0 10", now=200.0); self.assertEqual(loc.os_pos["lat"], 17.385)   # 0,0 is never accepted
+    def test_packet_carries_laptop_position(self):
+        loc = b.Locator(use_laptop=True); loc.set_browser(17.4, 78.5, 25.0, now=1000.0)
+        tr = b.Translator(self.hub, "X", locator=loc)
+        for i in range(5): tr.feed(d(1000 + i * 1000), now=1000.0 + i)
+        tr.feed("[t=9s] SOURCE: CLEAN 99%", now=1010.0)
+        g = self.last()["gps"]
+        self.assertTrue(g["fixValid"]); self.assertEqual(g["fixStatus"], "unknown"); self.assertEqual(g["source"], "laptop_browser")
+        self.assertEqual(g["horizontalAccuracyM"], 25.0); self.assertEqual(self.last()["health"]["gps"], "unknown")
+    def test_replay_never_gets_laptop_position(self):
+        loc = b.Locator(use_laptop=False); self.assertFalse(loc.set_browser(17.4, 78.5, 25.0)); self.assertIsNone(loc.current())
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

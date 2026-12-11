@@ -14,7 +14,7 @@ function emptyState() {
   return {
     transport: { status: 'NOT CONNECTED', name: null }, deviceId: null, bootId: null, firmware: null, health: null,
     latest: null, latestReceivedAt: null, currentPosition: null, gpsStatus: 'NO FIX',
-    route: [], observations: [], selectedObservationId: null, faultHistory: [], sequence: null, evidence: 'NOT CONNECTED', errors: [], bridge: null, mqHistory: []
+    route: [], observations: [], selectedObservationId: null, faultHistory: [], sequence: null, evidence: 'NOT CONNECTED', errors: [], bridge: null, mqHistory: [], location: null
   };
 }
 
@@ -40,6 +40,9 @@ export function getLiveState() {
 
 // Status of the board bridge (warming / baseline / running / waiting / error). Display only; it is never a measurement.
 export function setBridgeStatus(status) { state.bridge = status; emit(); }
+// Where the laptop-location reader stands (searching / denied / ok). Display only.
+export function setLocationInfo(info) { state.location = info; emit(); }
+export const POSITION_SOURCE = { gps: 'GPS FIX', laptop_os: 'LAPTOP LOCATION · WINDOWS (NOT GPS)', laptop_browser: 'LAPTOP LOCATION · BROWSER (NOT GPS)', fixed_site: 'FIXED SITE POSITION (NOT GPS)' };
 
 export function subscribeLive(listener) {
   subscribers.add(listener);
@@ -83,15 +86,15 @@ export function acceptTelemetry(packet, transportName = 'external adapter') {
   const fixedSite = packet.gps.fixValid && packet.gps.fixStatus === 'unknown' && packet.gps.latitudeDeg !== null;
   const gpsFresh = fixedSite || (packet.gps.fixValid && packet.gps.timestamp && freshness(packet.gps.timestamp, now) === 'CURRENT' && packetAge < 90_000);
   if (gpsFresh) {
-    const point = { ...coordinatesOf(packet.gps), timestamp: packet.gps.timestamp, accuracyM: packet.gps.horizontalAccuracyM, fixStatus: packet.gps.fixStatus, sequence: packet.sequence, provenance: packet.provenance };
+    const point = { ...coordinatesOf(packet.gps), timestamp: packet.gps.timestamp, accuracyM: packet.gps.horizontalAccuracyM, fixStatus: packet.gps.fixStatus, source: packet.gps.source ?? (fixedSite ? 'fixed_site' : 'gps'), sequence: packet.sequence, provenance: packet.provenance };
     state.currentPosition = point;
-    state.gpsStatus = packet.gps.fixStatus === 'unknown' ? 'FIXED SITE POSITION (NOT GPS)' : 'CURRENT FIX';
+    state.gpsStatus = POSITION_SOURCE[point.source] || (packet.gps.fixStatus === 'unknown' ? 'FIXED SITE POSITION (NOT GPS)' : 'CURRENT FIX');
     const last = state.route.at(-1);
-    if (!last || (Date.parse(point.timestamp) > Date.parse(last.timestamp) && haversineMeters(last, point) >= 3)) {
+    if (!last || (Date.parse(point.timestamp) >= Date.parse(last.timestamp) && haversineMeters(last, point) >= 3)) {
       state.route.push(point); state.route = state.route.slice(-500);
     }
   } else if (!packet.gps.fixValid) {
-    state.gpsStatus = state.currentPosition ? 'NO FIX · LAST VALID POSITION RETAINED' : (requirePosition ? 'NO FIX' : 'NO GPS FITTED');
+    state.gpsStatus = state.currentPosition ? 'NO FIX · LAST VALID POSITION RETAINED' : (requirePosition ? 'NO FIX' : 'NO POSITION YET');
   } else if (packet.gps.fixValid) {
     state.gpsStatus = state.currentPosition ? 'STALE FIX · LAST VALID POSITION RETAINED' : 'STALE FIX';
   }
@@ -104,7 +107,7 @@ export function acceptTelemetry(packet, transportName = 'external adapter') {
   if (sample.complete && sampleIsRecentEnough && (gpsFresh || !requirePosition) && sampleHealthValid && !duplicate) {
     state.observations.push({
       id: sample.sampleId, deviceId: packet.deviceId, timestamp: sample.windowEnd, windowStart: sample.windowStart,
-      gps: gpsFresh ? { ...coordinatesOf(packet.gps), accuracyM: packet.gps.horizontalAccuracyM, fixStatus: packet.gps.fixStatus } : null,
+      gps: gpsFresh ? { ...coordinatesOf(packet.gps), accuracyM: packet.gps.horizontalAccuracyM, fixStatus: packet.gps.fixStatus, source: packet.gps.source ?? (fixedSite ? 'fixed_site' : 'gps') } : null,
       pm: copy(packet.pm), bme688: copy(packet.bme688), mq: packet.mq ? copy(packet.mq) : null, attribution: copy(packet.attribution), provenance: packet.provenance,
       quality: Object.values(packet.health).some(value => value === 'fault') ? 'SENSOR FAULT' : packet.provenance
     });

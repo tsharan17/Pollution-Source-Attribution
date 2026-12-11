@@ -295,6 +295,15 @@
           ],
           "minimum": 0,
           "maximum": 255
+        },
+        "source": {
+          "enum": [
+            "gps",
+            "laptop_os",
+            "laptop_browser",
+            "fixed_site"
+          ],
+          "description": "Optional. Where the position came from. laptop_os = Windows Location Services of the laptop the node is plugged into, laptop_browser = the browser's location, fixed_site = typed in. Only 'gps' is a satellite fix."
         }
       }
     },

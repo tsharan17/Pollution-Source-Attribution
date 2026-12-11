@@ -1,7 +1,7 @@
 // Connects the Live store to polso_bridge.py (board serial port -> browser) when that bridge is serving this page.
 // With the plain preview server there is no /api/bridge, so nothing happens and the page stays "NOT CONNECTED".
 import { createSerialGatewayTelemetryAdapter } from './adapters.js';
-import { setPositionRequired, setBridgeStatus } from './store.js';
+import { setPositionRequired, setBridgeStatus, setLocationInfo } from './store.js';
 
 function pill() {
   const el = document.createElement('div');
@@ -45,6 +45,29 @@ export async function connectBridge() {
     } catch { /* ignore malformed status */ }
   });
   source.onerror = () => { show('bridge not reachable — is polso_bridge running?', true); setBridgeStatus({ state: 'unreachable', text: 'The bridge program is not reachable. Is its window still open?', replay: Boolean(info.replay), port: info.port }); };
+  if (info.location === 'laptop') shareLaptopLocation();
   window.polsoBridge = { info, source };
   return info;
+}
+
+// The board has no GPS, so its position is the laptop's. polso_bridge.py first asks Windows Location
+// Services; as a backup this page asks the browser once (a permission prompt) and posts the answer to the
+// bridge, which picks the more accurate of the two. Positions are always labelled "laptop location, not GPS".
+function shareLaptopLocation() {
+  const post = body => fetch('/api/position', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  const poll = async () => {
+    try { const r = await fetch('/api/position', { cache: 'no-store' }); if (r.ok) setLocationInfo(await r.json()); } catch { /* bridge gone */ }
+  };
+  poll(); setInterval(poll, 15_000);
+  if (!('geolocation' in navigator)) { post({ error: 'this browser has no location access' }); return; }
+  let lastPost = 0;
+  navigator.geolocation.watchPosition(p => {
+    if (Date.now() - lastPost < 30_000) return;
+    lastPost = Date.now();
+    post({ latitudeDeg: p.coords.latitude, longitudeDeg: p.coords.longitude, accuracyM: Number.isFinite(p.coords.accuracy) ? p.coords.accuracy : null });
+    setTimeout(poll, 500);
+  }, err => {
+    post({ error: err.code === 1 ? 'blocked in the browser (click the location icon in the address bar to allow)' : err.code === 2 ? 'browser could not find a position' : 'browser location timed out' });
+    setTimeout(poll, 500);
+  }, { enableHighAccuracy: true, maximumAge: 60_000, timeout: 30_000 });
 }

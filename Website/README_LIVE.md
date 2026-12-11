@@ -54,6 +54,20 @@ STM32 (COM4, 115200) --text--> polso_bridge.py --JSON packets--> browser (Live p
 * **System Architecture** page redrawn for the real system: the three sensors, the STM32 firmware steps,
   USB serial, `polso_bridge.py`, SSE link, validation/store and pages, each with its live state.
 
+## Position = the laptop's location (added 12 Dec 2026)
+
+The board has no GPS. In live (COM port) mode the bridge gives every packet the position of the laptop it is plugged into:
+
+1. **Windows Location Services**, read with PowerShell every 2 min (Wi-Fi / network based, or the laptop's own GPS if it has one).
+   Needs *Settings → Privacy & security → Location*: "Location services" **on** and "Let desktop apps access your location" **on**.
+2. **The browser**, as a backup: the dashboard asks once ("127.0.0.1 wants to know your location" → Allow) and posts the answer to the bridge.
+
+The more accurate of the two is used; a position older than 30 min is dropped. Packets carry it as `gps` with
+`fixStatus: "unknown"`, `horizontalAccuracyM` and `source: "laptop_os" | "laptop_browser"` (or `"fixed_site"` with `--lat/--lon`),
+and every page labels it "LAPTOP LOCATION (NOT GPS)". The map draws the accuracy circle; Reports/CSV include `position_source`.
+`/api/position` shows the reader's state. Replays never get a position (the recording was made elsewhere).
+Turn it off with `--no-location`; type a fixed site with `--lat 17.385 --lon 78.4867`.
+
 ## What was changed in the website (vs. the collaborator's PolSo19_Website_Studio)
 
 | File | Change |
