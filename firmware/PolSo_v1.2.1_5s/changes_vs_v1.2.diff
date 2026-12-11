@@ -1,0 +1,136 @@
+--- v1.2/Core/Src/polso_app.c
++++ v1.2.1/Core/Src/polso_app.c
+@@ -8,7 +8,7 @@
+   *    2. BASELINE  ~3.3 min learn clean-air baseline b0[10] for every heater
+   *                          step + MQ clean-air voltage (keep the air clean!)
+   *    3. RUNNING            twin firmware core (polso_fw.c) every second,
+-  *                          a decision every 30 s (60 s window)
++  *                          a decision every 5 s (60 s window, v1.2.1)
+   *
+   *  Model = frozen twin trunk (25 -> 32 -> 16, int8, from model_params.h)
+   *        + on-chip HEAD (21 -> 5): 16 trunk outputs + 2 MQ + 3 NMF shares.
+@@ -138,7 +138,11 @@
+ static uint16_t    conf_mx[6][7];        /* truth(5+unknown) x pred(5+unc+unk)*/
+ 
+ /* decision history (own 10-min dominant source) */
+-static uint8_t     hist[20];
++#define APP_HIST_N         120U                  /* 10 min of 5 s decisions   */
++#define APP_TEACH_EVERY    6U                    /* teach/test once per 30 s,  */
++                                                 /* as in v1.2 (5 s windows overlap) */
++static uint8_t     hist[APP_HIST_N];
++static uint32_t    win_tick = 0;
+ static uint32_t    hist_n = 0;
+ static float       head_prev[APP_N_CLS];
+ static uint8_t     head_prev_ok = 0;
+@@ -647,11 +651,11 @@
+ /* ------------------------------------------------------------------------- */
+ static uint8_t dominant10(uint8_t lab)
+ {
+-  hist[hist_n % 20] = lab;
++  hist[hist_n % APP_HIST_N] = lab;
+   hist_n++;
+-  int n = (hist_n < 20) ? (int)hist_n : 20, cnt[APP_N_CLS] = {0}, ans = 0;
++  int n = (hist_n < APP_HIST_N) ? (int)hist_n : (int)APP_HIST_N, cnt[APP_N_CLS] = {0}, ans = 0;
+   for (int i = 0; i < n; i++) if (hist[i] < APP_N_CLS) { cnt[hist[i]]++; ans++; }
+-  if (ans < 6) return FW_LBL_UNCERTAIN;
++  if (ans < 36) return FW_LBL_UNCERTAIN;   /* same 3 minutes of answers as v1.2 */
+   int best = 0;
+   for (int c = 1; c < APP_N_CLS; c++) if (cnt[c] > cnt[best]) best = c;
+   return (2 * cnt[best] >= ans) ? (uint8_t)best : (uint8_t)FW_LBL_MIXED;
+@@ -714,8 +718,11 @@
+ 
+   /* ---- teaching / testing ---- */
+   char tag[48] = "";
+-  uint8_t fresh = (cur_label != APP_LBL_NONE) && (app_t >= label_t + APP_SKIP_AFTER_KEY);
+-  if (cur_label != APP_LBL_NONE && !fresh)
++  /* v1.2.1: 5 s windows overlap by 55 s, so only every 6th one (one per 30 s,
++     as in v1.2) is stored for teaching or scored in TEST mode. */
++  uint8_t slot = ((win_tick++ % APP_TEACH_EVERY) == 0U);
++  uint8_t fresh = slot && (cur_label != APP_LBL_NONE) && (app_t >= label_t + APP_SKIP_AFTER_KEY);
++  if (cur_label != APP_LBL_NONE && !fresh && app_t < label_t + APP_SKIP_AFTER_KEY)
+   {
+     snprintf(tag, sizeof(tag), " | %s: waiting for fresh air", key_name(cur_label));
+   }
+@@ -778,7 +785,7 @@
+ /* ------------------------------------------------------------------------- */
+ static void print_help(void)
+ {
+-  printf("\r\nPolSo v1.2 keys:  c clean  d dust  s smoke  x exhaust  o others  "
++  printf("\r\nPolSo v1.2.1 keys:  c clean  d dust  s smoke  x exhaust  o others  "
+          "u unknown-test  n stop\r\n");
+   printf("                m teach/test  t train  w save  l load  r reset-to-PC-model  "
+          "b relearn baseline\r\n");
+@@ -809,7 +816,7 @@
+   }
+   else
+   {
+-    printf(">> PolSo v1.2 model: trained on %u real windows (CLEAN VEHICLE BIOMASS DUST OTHERS)\r\n",
++    printf(">> PolSo v1.2.1 (5 s updates) model: trained on %u real windows (CLEAN VEHICLE BIOMASS DUST OTHERS)\r\n",
+            (unsigned)PCH_N_WINDOWS);
+   }
+   printf(">> phase 1/3 WARMING (%u s): MQ heater + BME688 hot plate stabilise\r\n",
+@@ -841,7 +848,7 @@
+ 
+   if (phase == PH_WARM)
+   {
+-    if (app_t % 30U == 0U)
++    if (app_t % 10U == 0U)   /* v1.2.1: every 10 s so the dashboard bar moves */
+       printf(">> WARMING %lu/%u s\r\n", (unsigned long)app_t, (unsigned)APP_WARM_S);
+     if (app_t >= APP_WARM_S) start_baseline();
+     return;
+@@ -860,7 +867,7 @@
+     if (mq_ok && mq_mv > 0) { mq_sum += mq_mv; mq_n++; }
+ 
+     uint32_t done = app_t - phase_t0;
+-    if (done % 30U == 0U)
++    if (done % 10U == 0U)   /* v1.2.1: every 10 s */
+       printf(">> BASELINE %lu/%u s - keep the air clean\r\n",
+              (unsigned long)done, (unsigned)(APP_B0_SCANS * 10U));
+     if (done >= APP_B0_SCANS * 10U)
+@@ -885,9 +892,10 @@
+       memset(mq_ring, 0, sizeof(mq_ring));
+       head_prev_ok = 0;
+       hist_n = 0;
++      win_tick = 0;
+       phase = PH_RUN;
+       printf(">> baseline learned (MQ clean %lu mV). phase 3/3 RUNNING: "
+-             "a decision every 30 s\r\n", (unsigned long)(uint32_t)mq_v0);
++             "a decision every 5 s (first one after 60 s)\r\n", (unsigned long)(uint32_t)mq_v0);
+     }
+     return;
+   }
+--- v1.2/Core/Inc/model_params.h
++++ v1.2.1/Core/Inc/model_params.h
+@@ -29,13 +29,13 @@
+ static const uint8_t FW_GROUP_OF_STEP[10] = {0, 1, 2, 3, 4, 5, 4, 3, 2, 1};
+ static const float FW_GAMMA_STEP[10] = {3.500000000e-02f, 3.335000000e-02f, 3.170000000e-02f, 3.005000000e-02f, 2.840000000e-02f, 2.675000000e-02f, 2.840000000e-02f, 3.005000000e-02f, 3.170000000e-02f, 3.335000000e-02f};
+ #define FW_WINDOW_S 60
+-#define FW_HOP_S 30
++#define FW_HOP_S 5      /* v1.2.1: a new decision every 5 s (was 30); the 60 s window is unchanged */
+ #define FW_WARMUP_S 300
+ #define FW_PM_VALID_FRAC 0.8f
+ #define FW_GAS_VALID_FRAC 0.7f
+ #define FW_BASE_UP 0.0005f
+ #define FW_BASE_DOWN 1e-06f
+-#define FW_PROB_EMA 0.5f
++#define FW_PROB_EMA 0.891f   /* v1.2.1: 0.5^(5/30), same smoothing per 30 s as v1.2's 0.5 per 30 s hop */
+ #define FW_AH_REF 10.0f
+ #define FW_AMB_TEMP_COEF 0.005f
+ #define FW_SELF_HEAT 1.5f
+--- v1.2/Core/Inc/polso_fw.h
++++ v1.2.1/Core/Inc/polso_fw.h
+@@ -16,9 +16,11 @@
+     FW_LBL_UNCERTAIN, FW_LBL_FAULT, FW_LBL_WARMUP, FW_LBL_MIXED
+ } fw_label_t;
+ 
+-#define REP_PM_N 10          /* 5-minute PM2.5 average (windows) */
+-#define REP_LAB_N 20         /* 10-minute dominant source (windows) */
+-#define REP_MIN_ANSWERS 6
++/* v1.2.1: windows now arrive every FW_HOP_S = 5 s, so the history lengths are
++   scaled by 6 to keep the same 5-minute and 10-minute spans as v1.2. */
++#define REP_PM_N 60          /* 5-minute PM2.5 average (windows) */
++#define REP_LAB_N 120        /* 10-minute dominant source (windows) */
++#define REP_MIN_ANSWERS 36
+ 
+ typedef struct {
+     /* 1 Hz ring buffers, slot = second % FW_WINDOW_S */

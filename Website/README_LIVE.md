@@ -1,0 +1,72 @@
+# PolSo live dashboard (v1.2 / v1.2.1 board -> PolSo-19 website)
+
+Shows what the PolSo v1.2 board decides, on the PolSo-19 website's **Live** pages, on your laptop.
+The board firmware is **not changed**.
+
+## Run it
+
+| You want | Do this |
+|---|---|
+| Live board | 1. Close PuTTY and PolSo Studio (only one program can own the COM port). 2. Double-click `START_POLSO_LIVE.bat`. 3. The browser opens on the Live Dashboard. |
+| Try it without the board | Double-click `START_REPLAY_DEMO.bat` (plays a recorded session; the page labels it TEST FIXTURE / REPLAY). |
+| Another port | Edit `PORT=COM4` at the top of `START_POLSO_LIVE.bat`. `python polso_bridge.py --list-ports` lists them. |
+| Samples on the map | Put your site's `LAT` / `LON` in `START_POLSO_LIVE.bat`. They are shown as "FIXED SITE POSITION (NOT GPS)". |
+
+Needs Python 3.9+ and `pyserial` (the launcher installs it). Internet is needed only for the map tiles, fonts and 3D view; the numbers and charts work offline.
+
+## What happens
+
+```
+STM32 (COM4, 115200) --text--> polso_bridge.py --JSON packets--> browser (Live pages)
+```
+
+* The board prints one decision line every 5 s with firmware v1.2.1, every 30 s with v1.2 (`[t=..s] SOURCE: VEHICLE 87% | ...`) and, if its data log is on, one `D,...` line per second.
+  The bridge sends the single character `g` only if no data lines arrive (same as PolSo Studio) so the raw values are available.
+* Each decision becomes one packet: source + confidence from the decision line, PM1/PM2.5/PM10, raw gas resistance (median), T, RH, pressure and the MQ output averaged over the board's 60 s decision window. Between decisions a heartbeat packet (last 15 s) is sent every 15 s.
+* A packet is also sent every 15 s as a heartbeat, so the page does not go "stale" during warm-up and baseline.
+* The board's raw text is saved in `bridge_logs\` (so nothing is lost while the bridge owns the port).
+* If the board restarts (banner, or its clock going backwards) a new boot id is started automatically.
+
+## What the pages mean here (read before presenting)
+
+* **Source Attribution** shows the board's own v1.2 decision. Categories: vehicle exhaust, biomass burning, dust, others, background (= CLEAN), uncertain, unknown (= novelty gate). *Industrial is not supported in v1.2.*
+* **PM values** are the PMS7003 *atmospheric* channels averaged over the 60 s window (not the board's calibrated 5-min PM2.5 shown in PuTTY).
+* **Gas resistance** is the median of the valid heater steps in the window. It is raw resistance, not a concentration, and it depends on the heater step.
+* **Temperature** is the BME688 reading, which is self-heated (the firmware subtracts about 6.5 C internally; the dashboard shows the raw sensor value).
+* **Windows overlap**: the board decides on 60 s windows every 30 s, so consecutive samples share data (55 s of overlap with v1.2.1's 5 s updates, 30 s with v1.2).
+* **No GPS**: this node has none. Samples are listed, charted and exported without coordinates unless you give a fixed site position. The map and 3D view only draw positioned samples.
+* **Replay** packets are real recorded data but not live, so they are labelled TEST FIXTURE. The recorded session was made with the v1.1 firmware (its decisions are the old simulation-only model).
+* The Twin pages (digital-twin simulation) are the collaborator's simulation and are unrelated to the board.
+
+## Dashboard status, MQ sensor, architecture (added 11 Dec 2026)
+
+* **Board status panel** at the top of Live Dashboard: 3 steps (warm-up 180 s → clean-air baseline 200 s → running),
+  a large countdown and progress bar, then the latest source, its confidence, the 10-min dominant source,
+  the board's corrected 5-min PM2.5 and the dust / combustion / diesel size shares, with a "next decision" timer.
+  The countdown is driven by the board's own `>> WARMING n/180 s` and `>> BASELINE n/200 s` lines
+  (every 10 s with v1.2.1, every 30 s with v1.2) and counts on by itself in between.
+* **MQ gas sensor**: the bridge takes `mq_mV` / `mq_ok` from the `D,...` lines and the clean-air level from
+  `>> baseline learned (MQ clean N mV)`, and sends an optional `mq` block with every packet
+  (`outputMv`, `cleanAirMv`, `ratioToCleanAir`, `status`, `phase`) plus `health.mq`.
+  It is the ADC pin voltage after the 10k/15k divider, not a gas concentration.
+  Shown on Dashboard (card + panel with trend), Device Monitoring, Reports table and CSV.
+  The clean-air level is only known if the bridge was running when the board finished its baseline.
+* **System Architecture** page redrawn for the real system: the three sensors, the STM32 firmware steps,
+  USB serial, `polso_bridge.py`, SSE link, validation/store and pages, each with its live state.
+
+## What was changed in the website (vs. the collaborator's PolSo19_Website_Studio)
+
+| File | Change |
+|---|---|
+| `src/live/bridge-client.js` (new) | Connects to the bridge if it is serving the page; shows a status pill at the bottom left. Does nothing with the plain preview server. |
+| `src/live/store.js` | Opt-in `setPositionRequired(false)`: samples without GPS are stored with `gps = null`. A configured site position never goes stale. Default behaviour is unchanged (strict). |
+| `src/live/telemetry.js`, `telemetry.schema.json` | New categories `others`, `unknown`; position requirement is optional. |
+| `src/app.js`, `pages/live/live-map.js`, `pages/live/environmental-scene.js` | Null-safe position handling; Reports table gets a "Model source" column; three labels no longer say GPS is required. |
+| `tests/live-bridge.test.mjs` (new) | 5 tests for the above. The original 10 tests still pass. |
+
+## Tests
+
+```
+cd website && node --test tests/live-store.test.mjs tests/live-bridge.test.mjs     (15 tests)
+python tests_bridge.py                                                              (9 tests)
+```

@@ -1,0 +1,437 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://polso19.invalid/schemas/telemetry-v1.json",
+  "title": "PolSo-19 Mobile Prototype Telemetry",
+  "description": "Proposed versioned application contract. A packet is not evidence of hardware connectivity until it arrives over a verified transport.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "deviceId",
+    "bootId",
+    "sequence",
+    "timestamp",
+    "provenance",
+    "firmware",
+    "health",
+    "pm",
+    "bme688",
+    "gps",
+    "observation",
+    "attribution"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "deviceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "bootId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Unique boot/session ID so sequence numbers may safely restart after reboot."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "provenance": {
+      "enum": [
+        "LIVE_MEASURED",
+        "TEST_FIXTURE"
+      ]
+    },
+    "firmware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "status"
+      ],
+      "properties": {
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controller",
+        "pms7003",
+        "bme688",
+        "gps",
+        "packetIntegrity"
+      ],
+      "properties": {
+        "controller": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ]
+        },
+        "pms7003": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ]
+        },
+        "bme688": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ]
+        },
+        "gps": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ]
+        },
+        "packetIntegrity": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ]
+        },
+        "mq": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ],
+          "description": "MQ gas sensor (optional, PolSo bridge)"
+        }
+      }
+    },
+    "pm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pm1UgM3",
+        "pm25UgM3",
+        "pm10UgM3"
+      ],
+      "properties": {
+        "pm1UgM3": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "pm25UgM3": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "pm10UgM3": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    },
+    "bme688": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gasResistanceOhm",
+        "temperatureC",
+        "relativeHumidityPct",
+        "pressureHpa",
+        "heaterCycleStatus",
+        "calibrationStatus"
+      ],
+      "properties": {
+        "gasResistanceOhm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000
+        },
+        "temperatureC": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -80,
+          "maximum": 100
+        },
+        "relativeHumidityPct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "pressureHpa": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 300,
+          "maximum": 1200
+        },
+        "heaterCycleStatus": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ]
+        },
+        "calibrationStatus": {
+          "enum": [
+            "calibrated",
+            "uncalibrated",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "gps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fixValid",
+        "fixStatus",
+        "latitudeDeg",
+        "longitudeDeg",
+        "timestamp",
+        "horizontalAccuracyM",
+        "hdop",
+        "satellites"
+      ],
+      "properties": {
+        "fixValid": {
+          "type": "boolean"
+        },
+        "fixStatus": {
+          "enum": [
+            "no_fix",
+            "2d",
+            "3d",
+            "unknown"
+          ]
+        },
+        "latitudeDeg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitudeDeg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -180,
+          "maximum": 180
+        },
+        "timestamp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "horizontalAccuracyM": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "hdop": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "satellites": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "sampleId",
+        "windowStart",
+        "windowEnd"
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "sampleId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100
+        },
+        "windowStart": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "windowEnd": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "attribution": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "confidence",
+        "modelVersion"
+      ],
+      "properties": {
+        "category": {
+          "enum": [
+            "vehicle_exhaust",
+            "biomass_burning",
+            "dust",
+            "industrial",
+            "others",
+            "background",
+            "mixed",
+            "uncertain",
+            "unknown",
+            "fault",
+            "warmup"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "modelVersion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        }
+      }
+    },
+    "mq": {
+      "description": "Optional MQ gas sensor block (PolSo bridge). ADC-pin millivolts after the 10k/15k divider; the ratio to the clean-air baseline is what the model uses (as its log). Not a calibrated gas concentration.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "outputMv",
+        "cleanAirMv",
+        "ratioToCleanAir",
+        "status"
+      ],
+      "properties": {
+        "outputMv": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "cleanAirMv": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "ratioToCleanAir": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "fault",
+            "unknown"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "heating",
+            "baseline",
+            "running",
+            "unknown"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,184 @@
+--- v11/Core/Src/polso_app.c	2026-12-11 21:40:53.775398831 +0530
++++ v12/Core/Src/polso_app.c	2026-12-11 21:41:09.670322213 +0530
+@@ -18,13 +18,13 @@
+   *  so classes you never teach are not forgotten.
+   *
+   *  Keys (type in PuTTY):
+-  *    c d s x i   label the air NOW: clean / dust / smoke(biomass) /
+-  *                exhaust(vehicle) / industrial
+-  *    u           "unknown test" (sanitiser, incense, cooking...) - test only
++  *    c d s x o   label the air NOW: clean / dust / smoke(biomass) /
++  *                exhaust(vehicle) / others (v1.2: slot 3 = others)
++  *    u           "unknown test" (a source never taught) - test only
+   *    n           no label (stop)
+   *    m           switch TEACH <-> TEST mode
+   *    t           train the head on the STM32 (and save to flash)
+-  *    w / l       write to / load from flash      r  reset head to the twin
++  *    w / l       write to / load from flash      r  reset head to the PC model
+   *    b           re-learn the clean-air baseline
+   *    1 2 3 4     toggle: sensor lines / SCAN lines / features / twin details
+   *    p           status, counts, confusion matrix, timings     h  help
+@@ -37,6 +37,7 @@
+ #include "main.h"
+ #include "polso_app.h"
+ #include "polso_fw.h"     /* twin firmware core; includes model_params.h */
++#include "pc_head_params.h" /* head trained on the PC from real recordings (v1.2) */
+ 
+ /* ------------------------------------------------------------------------- */
+ /* Configuration                                                             */
+@@ -58,6 +59,9 @@
+ /* 1 = anything far from every TAUGHT class is "unknown" (honest demo mode:
+    untaught classes such as industrial cannot be confirmed).             */
+ #define APP_NOVELTY_STRICT 1
++/* v1.2: confidence needed to name a source (the twin used 0.95, which left
++   84 % of real windows UNCERTAIN; 0.40 was chosen on the recorded sessions) */
++#define APP_CONF_THR       0.40f
+ /* Head training */
+ #define APP_TRAIN_ITERS    1000
+ #define APP_TRAIN_LR       0.20f
+@@ -70,7 +74,7 @@
+ #define APP_FLASH_ADDR     0x0807F800UL
+ #endif
+ #define APP_FLASH_MAGIC    0x504F4C53UL          /* "POLS"                    */
+-#define APP_FLASH_VERSION  1UL
++#define APP_FLASH_VERSION  2UL   /* v1.2: older saved heads are ignored */
+ 
+ enum { L_VEH = FW_LBL_VEHICLE, L_BIO = FW_LBL_BIOMASS, L_DUST = FW_LBL_DUST,
+        L_IND = FW_LBL_INDUSTRIAL, L_BG = FW_LBL_BACKGROUND };
+@@ -167,7 +171,7 @@
+     case L_VEH:            return "VEHICLE";
+     case L_BIO:            return "BIOMASS";
+     case L_DUST:           return "DUST";
+-    case L_IND:            return "INDUSTRIAL";
++    case L_IND:            return "OTHERS";      /* v1.2: slot 3 = others */
+     case L_BG:             return "CLEAN";
+     case FW_LBL_UNCERTAIN: return "UNCERTAIN";
+     case FW_LBL_FAULT:     return "SENSOR-FAULT";
+@@ -183,7 +187,7 @@
+   switch (l)
+   {
+     case L_VEH: return "exhaust"; case L_BIO: return "smoke"; case L_DUST: return "dust";
+-    case L_IND: return "industrial"; case L_BG: return "clean";
++    case L_IND: return "others"; case L_BG: return "clean";
+     case APP_LBL_UNKNOWN: return "unknown-test"; default: return "none";
+   }
+ }
+@@ -261,7 +265,7 @@
+ static float twin_w(int c, int j) { return (j < APP_N_EMB) ? (float)MP_W3[c * MP_H2 + j] * MP_L3_SCALE : 0.0f; }
+ static float twin_b(int c)        { return (float)MP_B3[c] * MP_L3_SCALE; }
+ 
+-static void head_reset_to_twin(void)
++static void __attribute__((unused)) head_reset_to_twin(void)
+ {
+   memset(&mdl, 0, sizeof(mdl));
+   mdl.magic = APP_FLASH_MAGIC;
+@@ -277,6 +281,29 @@
+   mdl.trained = 0;
+ }
+ 
++/* v1.2: the head trained on the PC from the real recordings (pc_head_params.h) */
++static void head_load_pc(void)
++{
++  memset(&mdl, 0, sizeof(mdl));
++  mdl.magic = APP_FLASH_MAGIC;
++  mdl.version = APP_FLASH_VERSION;
++  for (int c = 0; c < APP_N_CLS; c++)
++  {
++    for (int j = 0; j < APP_N_IN; j++)
++    {
++      mdl.W[c][j]     = PCH_W[c * APP_N_IN + j];
++      mdl.cmean[c][j] = PCH_CMEAN[c * APP_N_IN + j];
++      mdl.cvar[c][j]  = PCH_CVAR[c * APP_N_IN + j];
++    }
++    mdl.b[c] = PCH_B[c];
++    mdl.cn[c] = PCH_CN[c];
++  }
++  for (int j = 0; j < APP_N_IN; j++) { mdl.mu[j] = PCH_MU[j]; mdl.sd[j] = PCH_SD[j]; }
++  for (int k = 0; k < 3; k++) for (int b = 0; b < 6; b++) mdl.E[k][b] = PCH_E[k * 6 + b];
++  mdl.tau = PCH_TAU;
++  mdl.trained = 1;
++}
++
+ static void softmax(float *z, int n)
+ {
+   float mx = z[0], s = 0;
+@@ -662,7 +689,7 @@
+   head_prev_ok = 1;
+   int best = 0;
+   for (int k = 1; k < APP_N_CLS; k++) if (ph[k] > ph[best]) best = k;
+-  uint8_t lab = (ph[best] >= MP_CONF_THR) ? (uint8_t)best : (uint8_t)FW_LBL_UNCERTAIN;
++  uint8_t lab = (ph[best] >= APP_CONF_THR) ? (uint8_t)best : (uint8_t)FW_LBL_UNCERTAIN;
+ 
+   /* novelty gate (only once the head has been taught) */
+   float dmin = 0.0f;
+@@ -751,9 +778,9 @@
+ /* ------------------------------------------------------------------------- */
+ static void print_help(void)
+ {
+-  printf("\r\nPolSo v1 keys:  c clean  d dust  s smoke  x exhaust  i industrial  "
++  printf("\r\nPolSo v1.2 keys:  c clean  d dust  s smoke  x exhaust  o others  "
+          "u unknown-test  n stop\r\n");
+-  printf("                m teach/test  t train  w save  l load  r reset-to-twin  "
++  printf("                m teach/test  t train  w save  l load  r reset-to-PC-model  "
+          "b relearn baseline\r\n");
+   printf("                1 sensors  2 scans  3 features  4 twin  g data-log  p status  h help\r\n\r\n");
+ }
+@@ -773,16 +800,17 @@
+ void PolSo_App_Init(void)
+ {
+   dwt_init();
+-  head_reset_to_twin();
++  head_load_pc();
+   if (flash_load())
+   {
+     uint16_t n = 0;
+     for (int c = 0; c < APP_N_CLS; c++) n += mdl.cn[c];
+-    printf(">> loaded trained head from flash (%u taught windows)\r\n", n);
++    printf(">> loaded head taught on this STM32 from flash (%u windows); 'r' = PC model\r\n", n);
+   }
+   else
+   {
+-    printf(">> using the digital-twin model (no taught head in flash yet)\r\n");
++    printf(">> PolSo v1.2 model: trained on %u real windows (CLEAN VEHICLE BIOMASS DUST OTHERS)\r\n",
++           (unsigned)PCH_N_WINDOWS);
+   }
+   printf(">> phase 1/3 WARMING (%u s): MQ heater + BME688 hot plate stabilise\r\n",
+          (unsigned)APP_WARM_S);
+@@ -887,15 +915,15 @@
+   printf("phase %s | mode %s | label %s | head %s\r\n",
+          phase == PH_RUN ? "RUN" : (phase == PH_B0 ? "BASELINE" : "WARMING"),
+          mode == MODE_TEACH ? "TEACH" : "TEST", key_name(cur_label),
+-         mdl.trained ? "trained on STM32" : "twin only");
+-  printf("stored windows %u/%u: clean %u dust %u smoke %u exhaust %u industrial %u\r\n",
+-         n_win, APP_MAX_WIN, cnt[L_BG], cnt[L_DUST], cnt[L_BIO], cnt[L_VEH], cnt[L_IND]);
++         mdl.trained ? "trained (PC or STM32)" : "twin only");
++  printf("stored windows %u/%u: clean %u dust %u smoke %u exhaust %u others %u\r\n",
++         n_win, APP_MAX_WIN, cnt[L_BG], cnt[L_DUST], cnt[L_BIO], cnt[L_VEH], cnt[L_IND]);  /* last = others */
+   printf("timing: last decision %lu us (max %lu us), last training %lu us @ %lu MHz\r\n",
+          (unsigned long)(cyc_window / mhz), (unsigned long)(cyc_window_max / mhz),
+          (unsigned long)(cyc_train / mhz), (unsigned long)mhz);
+   printf("PMS parser frames ok %lu errors %lu\r\n",
+          (unsigned long)fw.pms.frames_ok, (unsigned long)fw.pms.errors);
+-  printf("TEST confusion (rows truth: veh bio dust ind clean unk | cols pred: veh bio dust ind clean unc unk)\r\n");
++  printf("TEST confusion (rows truth: veh bio dust oth clean unk | cols pred: veh bio dust oth clean unc unk)\r\n");
+   for (int r = 0; r < 6; r++)
+   {
+     printf("  ");
+@@ -914,7 +942,7 @@
+     case 'd': newlab = L_DUST; break;
+     case 's': newlab = L_BIO;  break;
+     case 'x': newlab = L_VEH;  break;
+-    case 'i': newlab = L_IND;  break;
++    case 'o': newlab = L_IND;  break;   /* v1.2: slot 3 = others */
+     case 'u': newlab = APP_LBL_UNKNOWN; break;
+     case 'n': newlab = APP_LBL_NONE; break;
+     case 'm':
+@@ -925,7 +953,7 @@
+     case 't': train_head(); return;
+     case 'w': printf(">> %s\r\n", flash_save() ? "saved to flash" : "FLASH SAVE FAILED"); return;
+     case 'l': printf(">> %s\r\n", flash_load() ? "loaded from flash" : "nothing valid in flash"); return;
+-    case 'r': head_reset_to_twin(); head_prev_ok = 0; printf(">> head reset to the twin model (flash unchanged; 'w' to save)\r\n"); return;
++    case 'r': head_load_pc(); head_prev_ok = 0; printf(">> head reset to the PC-trained model (flash unchanged; 'w' to save)\r\n"); return;
+     case 'b': if (phase != PH_WARM) start_baseline(); return;
+     case '1': show_sensors ^= 1U; printf(">> sensor lines %s\r\n", show_sensors ? "on" : "off"); return;
+     case '2': show_scans ^= 1U;   printf(">> SCAN lines %s\r\n", show_scans ? "on" : "off"); return;
