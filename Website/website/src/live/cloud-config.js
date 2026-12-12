@@ -2,5 +2,5 @@
 // Empty = no cloud: the page only shows live data when it is opened from the bridge on the laptop.
 // This URL is public on purpose: the database rules allow anyone to READ /live, only the bridge account can WRITE.
 export const CLOUD = {
-  databaseURL: ''
+  databaseURL: 'https://polso-d5891-default-rtdb.asia-southeast1.firebasedatabase.app'
 };
