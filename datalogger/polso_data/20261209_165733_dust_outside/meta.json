@@ -1,0 +1,96 @@
+{
+  "session_id": "20261209_165733_dust_outside",
+  "cls": "dust",
+  "place": "outside",
+  "env": "indoor",
+  "distance_m": "2",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-09T16:57:33",
+  "port": "COM4",
+  "board_uptime_min": 0.7,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-09T16:57:33",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-09T17:02:35",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-09T17:12:40",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-09T17:22:41",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-09T16:58:34",
+      "part": "before",
+      "code": "unstable",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:58:34",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:59:24",
+      "part": "before",
+      "code": "unstable",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T17:01:00",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T17:01:45",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T17:05:32",
+      "part": "on",
+      "code": "nopm",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T17:07:33",
+      "part": "on",
+      "code": "notseen",
+      "level": "x"
+    },
+    {
+      "pc_time": "2026-12-09T17:08:33",
+      "part": "on",
+      "code": "notseen",
+      "level": "x"
+    },
+    {
+      "pc_time": "2026-12-09T17:08:48",
+      "part": "on",
+      "code": "ratio",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T17:09:29",
+      "part": "on",
+      "code": "nopm",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-09T17:22:41",
+  "rows": 1554
+}

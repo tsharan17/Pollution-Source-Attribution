@@ -1,0 +1,34 @@
+{
+  "session_id": "20261208_214641_clean_bedroom",
+  "cls": "clean",
+  "place": "bedroom",
+  "env": "indoor",
+  "distance_m": "0",
+  "detail": "",
+  "ventilation": "window open, fan on",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-08T21:46:41",
+  "port": "COM4",
+  "board_uptime_min": 33.0,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-08T21:46:41",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-08T22:06:42",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-08T21:47:42",
+      "part": "before",
+      "code": "dirty",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-08T22:06:42",
+  "rows": 1240
+}

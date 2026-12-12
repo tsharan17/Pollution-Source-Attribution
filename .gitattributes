@@ -1,2 +1,10 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Windows launchers must keep CRLF line endings to run reliably in cmd.exe
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# firmware images and binary artefacts are stored exactly as built
+*.hex -text
+*.bin binary
+*.elf binary
+*.slx binary

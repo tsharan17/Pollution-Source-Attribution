@@ -1,0 +1,16 @@
+quantity,value,unit,status,source
+board,NUCLEO-G474RE (STM32G474RE),,measured,PolSo bench test 11 Dec 2026
+core_clock,170,MHz,measured,printed by firmware status (key p)
+decision_latency_last,2632,us,measured,DWT cycle counter on the STM32 (key p)
+decision_latency_max,2648,us,measured,DWT cycle counter on the STM32 (key p)
+decision_cycles,447440,cycles,derived,2632 us x 170 MHz
+decision_interval,30,s,configured,one decision per 30 s (60 s window)
+cpu_duty_for_inference,0.0088,%,derived,2.632 ms / 30 s
+build,Debug -O0 (STM32CubeIDE),,configured,an optimised (-O2/-Os) build is expected to be faster
+flash_whole_firmware,90.9,KB,measured,arm-none-eabi-size of the v1.2 build (of 512 KB)
+flash_model_weights,2.4,KB,derived,int8 trunk + float32 head + scaling (from source)
+ram_whole_firmware,63,KB,measured,arm-none-eabi-size .data + .bss (of 128 KB)
+ram_inference_working,5.6,KB,measured,sensor ring buffers + model state (symbol sizes in the v1.2 build)
+ram_onchip_training_store,55.5,KB,measured,optional: only used when teaching on the chip
+model_multiply_adds,1417,MAC,derived,25x32 + 32x16 + 21x5
+model_parameters,1470,,derived,1360 int8 (trunk) + 110 float32 (head)

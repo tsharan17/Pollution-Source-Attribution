@@ -1,0 +1,48 @@
+{
+  "session_id": "20261210_162903_dust_outside",
+  "cls": "dust",
+  "place": "outside",
+  "env": "indoor",
+  "distance_m": "1",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-10T16:29:03",
+  "port": "COM4",
+  "board_uptime_min": 1.1,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-10T16:29:03",
+      "event": "session_start"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-10T16:30:04",
+      "part": "before",
+      "code": "unstable",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:30:04",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:30:34",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:31:09",
+      "part": "before",
+      "code": "nodata",
+      "level": "x"
+    }
+  ],
+  "end_pc": "2026-12-10T16:31:33",
+  "rows": 123
+}

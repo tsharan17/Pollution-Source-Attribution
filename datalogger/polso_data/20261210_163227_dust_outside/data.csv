@@ -1,0 +1,1 @@
+pc_time,session_id,cls,state,board_ms,step,heat_c,gas_r_ohm,gas_valid,t_c,rh_pct,p_hpa,pm1_atm,pm25_atm,pm10_atm,pm1_cf1,pm25_cf1,pm10_cf1,n03,n05,n10,n25,n50,n100,pms_age_ms,pms_good,pms_bad,mq_raw,mq_mv,mq_ok

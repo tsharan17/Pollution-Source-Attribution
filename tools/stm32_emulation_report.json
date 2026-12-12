@@ -1,0 +1,36 @@
+{
+  "cycles": {
+    "F1 PM bin averaging": 624.0,
+    "F2 PM total + GMD/GSD (log-moments)": 364.0,
+    "F3 Gas Rss + tau (log-linear fit)": 2508.0,
+    "F4 Gas slope (regression)": 128.0,
+    "P1 standardize (12)": 72.0,
+    "P2 PCA 12x8 float32 MAC": 512.0,
+    "P3 quantize input to int8": 64.0,
+    "N1 dense 8x24 int8": 1140.8,
+    "N2 dense 24x12 int8": 831.2,
+    "N3 dense 12x5 int8": 324.0,
+    "S softmax+argmax+threshold": 750.0,
+    "Flash stalls (weights + ART misses)": 644.7200000000003
+  },
+  "total_cycles": 7962.72,
+  "time_us": 46.83952941176471,
+  "energy_uj": 3.1532371199999996,
+  "latency_pct_us": {
+    "p50": 47.31085477121481,
+    "p95": 48.56600424252389,
+    "p99": 49.14772207842396,
+    "p999": 51.26516655526274
+  },
+  "avg_cpu_load_pct": 0.006926461176470589,
+  "flash_kb": 81.296875,
+  "battery_hours": {
+    "Continuous (all on)": 7.192501201936382,
+    "PMS 50% duty": 10.642992442763346,
+    "PMS 25% duty": 14.001492118912855,
+    "+ GPS 10% duty": 23.273836025231045,
+    "+ ST-LINK removed": 27.979678220164026
+  },
+  "acc_float": 0.9933333333333333,
+  "acc_int8": 0.9933333333333333
+}

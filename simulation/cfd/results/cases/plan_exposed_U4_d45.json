@@ -1,0 +1,1 @@
+{"id": "plan_exposed_U4_d45", "re_eff": 1500.0, "view": "plan", "design": "plan_exposed", "kw": {}, "theta": 45, "U": 4.0, "mirror": false, "dt": 4e-05, "dx_mm": 2.0, "steps": 18000, "seconds": 225.1, "species": ["gas", "pm2.5", "pm10"], "taup_lb": [0.0, 0.5124, 7.8046], "sampled": {"gas": 1.0126, "pm2.5": 0.9366, "pm10": 0.5607}, "aspiration": {"pm2.5": 0.9249, "pm10": 0.5537}}

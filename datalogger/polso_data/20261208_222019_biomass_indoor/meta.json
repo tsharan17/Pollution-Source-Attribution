@@ -1,0 +1,52 @@
+{
+  "session_id": "20261208_222019_biomass_indoor",
+  "cls": "biomass",
+  "place": "indoor",
+  "env": "indoor",
+  "distance_m": "1.5",
+  "detail": "dry leaves, paper",
+  "ventilation": "window open, fan on",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-08T22:20:19",
+  "port": "COM4",
+  "board_uptime_min": 66.7,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-08T22:20:19",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-08T22:26:43",
+      "event": "source_on"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-08T22:21:40",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-08T22:24:16",
+      "part": "before",
+      "code": "unstable",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-08T22:24:21",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-08T22:24:52",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-08T22:26:45",
+  "rows": 399
+}

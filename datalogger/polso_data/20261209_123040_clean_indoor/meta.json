@@ -1,0 +1,27 @@
+{
+  "session_id": "20261209_123040_clean_indoor",
+  "cls": "clean",
+  "place": "indoor",
+  "env": "indoor",
+  "distance_m": "0",
+  "detail": "",
+  "ventilation": "window close, fan off",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-09T12:30:40",
+  "port": "COM4",
+  "board_uptime_min": 11.2,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-09T12:30:40",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-09T12:50:41",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [],
+  "end_pc": "2026-12-09T12:50:41",
+  "rows": 1238
+}

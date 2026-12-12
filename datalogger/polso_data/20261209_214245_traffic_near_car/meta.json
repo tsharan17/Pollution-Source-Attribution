@@ -1,0 +1,42 @@
+{
+  "session_id": "20261209_214245_traffic_near_car",
+  "cls": "traffic",
+  "place": "near_car",
+  "env": "indoor",
+  "distance_m": "2",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-09T21:42:45",
+  "port": "COM4",
+  "board_uptime_min": 1.1,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-09T21:42:45",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-09T21:45:51",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-09T21:53:01",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-09T21:56:01",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-09T21:48:48",
+      "part": "on",
+      "code": "nopm",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-09T21:56:01",
+  "rows": 823
+}

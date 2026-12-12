@@ -1,0 +1,35 @@
+{
+  "session_id": "20261208_223150_biomass_indoor",
+  "cls": "biomass",
+  "place": "indoor",
+  "env": "indoor",
+  "distance_m": "1.5",
+  "detail": "dry leaves, paper burning",
+  "ventilation": "window open, fan on slightly",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-08T22:31:50",
+  "port": "COM4",
+  "board_uptime_min": 78.2,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-08T22:31:50",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-08T22:37:35",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-08T22:48:06",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-08T22:58:06",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [],
+  "end_pc": "2026-12-08T22:58:06",
+  "rows": 1627
+}

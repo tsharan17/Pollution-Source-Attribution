@@ -1,0 +1,118 @@
+{
+  "session_id": "20261210_161024_clean_outside",
+  "cls": "clean",
+  "place": "outside",
+  "env": "indoor",
+  "distance_m": "0",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-10T16:10:24",
+  "port": "COM4",
+  "board_uptime_min": 0.8,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-10T16:10:24",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-10T16:20:25",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-10T16:11:25",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:11:25",
+      "part": "before",
+      "code": "dirty",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:12:00",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:12:16",
+      "part": "before",
+      "code": "dirty",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:12:26",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:12:56",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:13:21",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:13:52",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:15:07",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:16:38",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:17:34",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:18:04",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:18:09",
+      "part": "before",
+      "code": "unstable",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:19:05",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T16:19:45",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-10T16:20:25",
+  "rows": 618
+}

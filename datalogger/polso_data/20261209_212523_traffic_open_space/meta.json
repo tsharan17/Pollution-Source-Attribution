@@ -1,0 +1,66 @@
+{
+  "session_id": "20261209_212523_traffic_open_space",
+  "cls": "traffic",
+  "place": "open_space",
+  "env": "indoor",
+  "distance_m": "2",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-09T21:25:23",
+  "port": "COM4",
+  "board_uptime_min": 1.6,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-09T21:25:23",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-09T21:28:26",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-09T21:34:35",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-09T21:37:35",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-09T21:26:24",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T21:26:39",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T21:27:25",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T21:28:11",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T21:31:24",
+      "part": "on",
+      "code": "nopm",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-09T21:37:35",
+  "rows": 756
+}

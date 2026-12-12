@@ -10,4 +10,4 @@ and an install guide. The STM32 HAL `Drivers/` come from STM32CubeIDE and are no
 
 Sensors: PMS7003 (UART), BME688 (I2C, 10-step heater 150-400 °C), MQ (ADC PA0 via 10k/15k divider).
 After power-up: warm-up 180 s, clean-air baseline 200 s, then decisions (CLEAN, VEHICLE, BIOMASS, DUST, OTHERS).
-The live dashboard and serial bridge are in `../Website/` (`START_POLSO_LIVE.bat`).
+The live dashboard and serial bridge are in `../dashboard/` (`START_POLSO_LIVE.bat`).

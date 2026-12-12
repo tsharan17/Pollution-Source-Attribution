@@ -1,0 +1,77 @@
+{
+ "windows": 412,
+ "right": 0.866504854368932,
+ "answered": 0.9611650485436893,
+ "macro_f1": 0.8011472975274712,
+ "f1": {
+  "VEHICLE": 0.838,
+  "BIOMASS": 0.919,
+  "DUST": 0.777,
+  "OTHERS": 0.533,
+  "CLEAN": 0.939
+ },
+ "sessions": "15/17",
+ "conf_rows_truth": [
+  "VEHICLE",
+  "BIOMASS",
+  "DUST",
+  "OTHERS",
+  "CLEAN"
+ ],
+ "conf_cols": [
+  "VEHICLE",
+  "BIOMASS",
+  "DUST",
+  "OTHERS",
+  "CLEAN",
+  "UNCERTAIN",
+  "UNKNOWN"
+ ],
+ "conf": [
+  [
+   31,
+   0,
+   0,
+   3,
+   2,
+   1,
+   0
+  ],
+  [
+   0,
+   51,
+   0,
+   1,
+   0,
+   3,
+   0
+  ],
+  [
+   0,
+   2,
+   40,
+   0,
+   0,
+   5,
+   5
+  ],
+  [
+   6,
+   0,
+   0,
+   12,
+   8,
+   0,
+   0
+  ],
+  [
+   0,
+   3,
+   11,
+   3,
+   223,
+   2,
+   0
+  ]
+ ]
+}

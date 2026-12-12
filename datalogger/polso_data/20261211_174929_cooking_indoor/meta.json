@@ -1,0 +1,60 @@
+{
+  "session_id": "20261211_174929_cooking_indoor",
+  "cls": "cooking",
+  "place": "indoor",
+  "env": "indoor",
+  "distance_m": "1",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-11T17:49:29",
+  "port": "COM4",
+  "board_uptime_min": 0.6,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-11T17:49:29",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-11T17:52:31",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-11T17:58:37",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-11T18:01:38",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-11T17:50:35",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:52:15",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:54:02",
+      "part": "on",
+      "code": "ratio",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:55:27",
+      "part": "on",
+      "code": "ratio",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-11T18:01:38",
+  "rows": 753
+}

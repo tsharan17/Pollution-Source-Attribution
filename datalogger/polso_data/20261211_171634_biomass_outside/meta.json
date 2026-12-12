@@ -1,0 +1,66 @@
+{
+  "session_id": "20261211_171634_biomass_outside",
+  "cls": "biomass",
+  "place": "outside",
+  "env": "outdoor",
+  "distance_m": "1",
+  "detail": "newspaper burning",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-11T17:16:34",
+  "port": "COM4",
+  "board_uptime_min": 55.7,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-11T17:16:34",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-11T17:19:45",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-11T17:26:16",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-11T17:29:17",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-11T17:17:45",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:18:15",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:18:35",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:19:20",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:21:47",
+      "part": "on",
+      "code": "range",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-11T17:29:17",
+  "rows": 788
+}

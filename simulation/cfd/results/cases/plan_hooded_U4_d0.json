@@ -1,0 +1,1 @@
+{"id": "plan_hooded_U4_d0", "re_eff": 1500.0, "view": "plan", "design": "plan_hooded", "kw": {}, "theta": 0, "U": 4.0, "mirror": false, "dt": 4e-05, "dx_mm": 2.0, "steps": 18000, "seconds": 214.4, "species": ["gas", "pm2.5", "pm10"], "taup_lb": [0.0, 0.5124, 7.8046], "sampled": {"gas": 0.9958, "pm2.5": 0.8094, "pm10": 0.4023}, "aspiration": {"pm2.5": 0.8128, "pm10": 0.404}}

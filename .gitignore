@@ -1,0 +1,22 @@
+# Python / OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# secrets: Firebase bridge password and API keys stay on the laptop only
+dashboard/cloud_config.json
+cloud_config.json
+
+# raw board recordings written by the bridge on every run (kept locally)
+dashboard/bridge_logs/
+
+# third-party copyrighted material (journal papers, news clippings, vendor photos):
+# kept inside this folder on the laptop, not published in the public repo
+docs/third_party/
+
+# temporary files
+*_tmp.*
+.claude/
+.vercel/

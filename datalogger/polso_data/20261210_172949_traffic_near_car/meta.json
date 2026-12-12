@@ -1,0 +1,54 @@
+{
+  "session_id": "20261210_172949_traffic_near_car",
+  "cls": "traffic",
+  "place": "near_car",
+  "env": "outdoor",
+  "distance_m": "1",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-10T17:29:49",
+  "port": "COM4",
+  "board_uptime_min": 0.7,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-10T17:29:49",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-10T17:32:56",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-10T17:39:03",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-10T17:42:04",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-10T17:31:10",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T17:31:30",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-10T17:35:53",
+      "part": "on",
+      "code": "nopm",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-10T17:42:04",
+  "rows": 759
+}

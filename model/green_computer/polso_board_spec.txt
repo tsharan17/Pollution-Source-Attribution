@@ -1,0 +1,10 @@
+Board for The Green Computer (enter as a custom board, confirm each value)
+Name: NUCLEO-G474RE (STM32G474RET6)
+CPU: Arm Cortex-M4 with single-precision FPU, DSP instructions, 1 core
+Clock: 170 MHz (as configured in PolSo firmware)
+Flash: 512 KB    SRAM: 128 KB (96 KB + 32 KB CCM)
+Accelerators used: none (no NPU/GPU); CORDIC/FMAC present but not used
+Supply: 1.71-3.6 V (board powered from USB 5 V through the NUCLEO regulator)
+Source: STMicroelectronics STM32G474RE product page
+Model precision on the chip: int8 trunk (int32 accumulate) + float32 head
+Batch size: 1, one inference every 30 s

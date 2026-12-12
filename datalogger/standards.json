@@ -1,0 +1,54 @@
+{
+  "_about": "Reference values PolSo Studio compares your data against. Each value has its source. Edit only if you know why.",
+
+  "protocol_minutes": {
+    "before": 3, "on": 6, "after": 3, "clean_total": 10,
+    "skip_after_on_s": 60, "warmup_needed_min": 30
+  },
+
+  "targets": {
+    "sessions_min": 3, "sessions_good": 5, "sessions_strong": 10,
+    "days_min": 2, "places_min": 2,
+    "max_class_imbalance": 3.0,
+    "_source": "Grouped-split practice: each class needs several independent sessions so whole sessions can be held out for testing (see plan section 9.1). Numbers are PolSo project targets, not a published standard."
+  },
+
+  "session_quality": {
+    "gas_valid_min": 0.90, "pms_missing_max": 0.05, "mq_not_ready_max": 0.05,
+    "rh_high": 80, "rh_high_frac_max": 0.25,
+    "_rh_source": "Low-cost optical counters overestimate PM at high RH because particles absorb water (Crilley et al. 2018 AMT 11:709; Di Antonio et al. 2018 Sensors 18:2790)."
+  },
+
+  "pms7003": {
+    "effective_max_ugm3": 500, "maximum_ugm3": 1000,
+    "consistency_abs_ugm3": 10, "consistency_rel": 0.10, "consistency_rel_above_ugm3": 100,
+    "_source": "Plantower PMS7003 data manual v2.5: effective range 0-500 ug/m3, maximum >=1000 ug/m3, consistency +/-10 ug/m3 (0-100) and +/-10% (100-500)."
+  },
+
+  "bme688": {
+    "scan_repeatability": 0.03,
+    "min_response_ln": 0.09,
+    "_source": "Scan repeatability 1-3% measured on this PolSo unit; a real response must be at least 3x that (|ln(R/R0)| >= 0.09)."
+  },
+
+  "mq": { "min_response_rel": 0.05, "_source": "PolSo project threshold; MQ is a coarse sensor, >5% change is treated as a real response." },
+
+  "air_quality_24h": {
+    "who_2021_pm25": 15, "who_2021_pm10": 45,
+    "india_naaqs_pm25": 60, "india_naaqs_pm10": 100,
+    "_source": "WHO Global Air Quality Guidelines 2021 (24-h means) and India NAAQS 2009 (24-h). Used only to describe how clean your 'clean'/'before' air is; short sessions are not 24-h averages."
+  },
+
+  "signatures": {
+    "_about": "Expected PM2.5/PM10 ratio while the source is ON. Outside the range = check the label or the setup.",
+    "dust":          {"pm_ratio": [0.0, 0.55], "pm_rise": true,  "gas_response": "weak",   "_source": "US EPA AP-42 paved-road dust PM2.5/PM10 = 0.25; fugitive dust is coarse."},
+    "biomass":       {"pm_ratio": [0.70, 1.0], "pm_rise": true,  "gas_response": "strong", "_source": "Smoke PM is mostly fine; emission inventories use PM2.5 = 0.9 x PM10 for fire smoke."},
+    "traffic":       {"pm_ratio": [0.50, 1.0], "pm_rise": true,  "gas_response": "medium", "_source": "Urban PM2.5/PM10 typically 0.5-0.7 (NRC 2005, Beijing); exhaust is fine, road dust coarse."},
+    "incense":       {"pm_ratio": [0.70, 1.0], "pm_rise": true,  "gas_response": "strong", "_source": "Combustion aerosol, fine mode (same physics as smoke)."},
+    "mosquito_coil": {"pm_ratio": [0.70, 1.0], "pm_rise": true,  "gas_response": "strong", "_source": "Combustion aerosol, fine mode."},
+    "cooking":       {"pm_ratio": [0.50, 1.0], "pm_rise": true,  "gas_response": "medium", "_source": "Frying aerosol is mostly fine; PolSo project expectation."},
+    "sanitiser":     {"pm_ratio": null,        "pm_rise": false, "gas_response": "strong", "_source": "Alcohol vapour: no particles, strong MOX response (seen on this unit: MQ +50%, BME -96%, PM flat)."},
+    "industrial":    {"pm_ratio": [0.40, 1.0], "pm_rise": true,  "gas_response": "medium", "_source": "Mixed combustion + process emissions; broad range."},
+    "clean":         {"pm_ratio": null,        "pm_rise": false, "gas_response": "none",   "_source": "No source."}
+  }
+}

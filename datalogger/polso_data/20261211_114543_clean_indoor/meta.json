@@ -1,0 +1,52 @@
+{
+  "session_id": "20261211_114543_clean_indoor",
+  "cls": "clean",
+  "place": "indoor",
+  "env": "indoor",
+  "distance_m": "0",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-11T11:45:43",
+  "port": "COM4",
+  "board_uptime_min": 29.8,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-11T11:45:43",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-11T11:55:43",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-11T11:46:45",
+      "part": "before",
+      "code": "unstable",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T11:46:45",
+      "part": "before",
+      "code": "dirty",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T11:48:16",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T11:51:08",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-11T11:55:43",
+  "rows": 621
+}

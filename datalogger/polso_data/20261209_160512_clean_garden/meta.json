@@ -1,0 +1,142 @@
+{
+  "session_id": "20261209_160512_clean_garden",
+  "cls": "clean",
+  "place": "garden",
+  "env": "outdoor",
+  "distance_m": "0",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-09T16:05:12",
+  "port": "COM4",
+  "board_uptime_min": 1.9,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-09T16:05:12",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-09T16:25:12",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-09T16:06:13",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:07:19",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:07:54",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:08:34",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:09:50",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:12:21",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:14:12",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:15:27",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:17:03",
+      "part": "before",
+      "code": "dirty",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:17:08",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:17:48",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:18:49",
+      "part": "before",
+      "code": "dirty",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:19:09",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:19:49",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:20:30",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:21:35",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:22:46",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:23:41",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-09T16:25:07",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-09T16:25:13",
+  "rows": 1239
+}

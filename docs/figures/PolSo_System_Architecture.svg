@@ -1,0 +1,299 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1290" width="2000" height="1290" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+<defs><marker id="h_0b2a43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b2a43"/></marker><marker id="h_0f7c8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f7c8a"/></marker><marker id="h_c77700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c77700"/></marker><marker id="h_6a3fa0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6a3fa0"/></marker><marker id="h_2b7a3d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b7a3d"/></marker><marker id="h_b3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="h_5b6773" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6773"/></marker></defs>
+<rect width="2000" height="1290" fill="#ffffff"/>
+<rect x="0" y="0" width="2000" height="92" fill="#0b2a43"/>
+<text x="40" y="48" font-size="32" fill="#fff" text-anchor="start" font-weight="700">PolSo · Pollution Source Attribution — System Implementation &amp; Architecture</text>
+<text x="40" y="76" font-size="17" fill="#b9d3e6" text-anchor="start">Hardware deployment view: enclosure → node electronics &amp; firmware → connectivity → city platform → field calibration   (digital twin / software simulations excluded)</text>
+<text x="1960" y="48" font-size="17" fill="#b9d3e6" text-anchor="end">VNRVJIET · InnovateX 2026-27 · Theme 2</text>
+<rect x="30" y="112" width="610" height="640" rx="14" fill="#fbfcfe" stroke="#c5ced8" stroke-width="2" opacity="1"/>
+<rect x="30" y="112" width="610" height="46" rx="14" fill="#0f7c8a"/><rect x="30" y="142" width="610" height="16" fill="#0f7c8a"/>
+<circle cx="60" cy="135" r="15" fill="#fff"/>
+<text x="60" y="141" font-size="19" fill="#0f7c8a" text-anchor="middle" font-weight="700">1</text>
+<text x="84" y="142" font-size="20" fill="#fff" text-anchor="start" font-weight="700">ENCLOSURE (Rev B) — side cross-section</text>
+<polyline points="612,330 572,330" fill="none" stroke="#5b6773" stroke-width="3" marker-end="url(#h_5b6773)"/>
+<text x="625" y="300" font-size="13" fill="#5b6773" text-anchor="end" font-style="italic">prevailing</text>
+<text x="625" y="316" font-size="13" fill="#5b6773" text-anchor="end" font-style="italic">wind</text>
+<rect x="110" y="250" width="450" height="310" rx="6" fill="#f2f7fa" stroke="#0b2a43" stroke-width="3" opacity="1"/>
+<line x1="110" y1="410" x2="560" y2="410" stroke="#0b2a43" stroke-width="3"/>
+<rect x="107" y="298" width="6" height="12" fill="#fff"/>
+<rect x="58" y="272" width="56" height="6" fill="#0f7c8a"/><rect x="58" y="278" width="5" height="11" fill="#0f7c8a"/>
+<line x1="40" y1="304" x2="138" y2="304" stroke="#0f7c8a" stroke-width="3" marker-end="url(#h_0f7c8a)"/>
+<text x="40" y="345" font-size="12" fill="#5b6773" text-anchor="start" font-style="italic">rain-safe</text>
+<text x="40" y="360" font-size="12" fill="#5b6773" text-anchor="start" font-style="italic">sampling</text>
+<rect x="140" y="282" width="170" height="64" rx="6" fill="#dff1f4" stroke="#0f7c8a" stroke-width="2.5" opacity="1"/>
+<text x="225" y="308" font-size="17" fill="#0b2a43" text-anchor="middle" font-weight="700">PMS7003</text>
+<text x="225" y="330" font-size="13" fill="#5b6773" text-anchor="middle">fan + laser, 6 size bins</text>
+<polyline points="310,314 480,314 480,262" fill="none" stroke="#c77700" stroke-width="3" marker-end="url(#h_c77700)"/>
+<polygon points="458,248 502,248 512,238 448,238" fill="#c77700"/>
+<line x1="512" y1="246" x2="552" y2="230" stroke="#c77700" stroke-width="2.5" marker-end="url(#h_c77700)"/>
+<line x1="512" y1="254" x2="556" y2="254" stroke="#c77700" stroke-width="2.5" marker-end="url(#h_c77700)"/>
+<text x="396" y="304" font-size="13" fill="#c77700" text-anchor="middle" font-weight="700">PM exhaust</text>
+<line x1="110" y1="232" x2="480" y2="232" stroke="#5b6773" stroke-width="1.6" marker-start="url(#h_5b6773)" marker-end="url(#h_5b6773)"/>
+<text x="295" y="224" font-size="13" fill="#5b6773" text-anchor="middle">≥ 110 mm from inlet face</text>
+<rect x="125" y="452" width="92" height="108" rx="5" fill="#e8f5e9" stroke="#2b7a3d" stroke-width="2.5" opacity="1"/>
+<text x="171" y="482" font-size="14" fill="#0b2a43" text-anchor="middle" font-weight="700">BME688</text>
+<text x="171" y="500" font-size="12" fill="#5b6773" text-anchor="middle">gas / T / RH</text>
+<text x="171" y="517" font-size="12" fill="#5b6773" text-anchor="middle">26×20 mm</text>
+<rect x="107" y="470" width="6" height="12" fill="#fff"/><rect x="156" y="557" width="12" height="6" fill="#fff"/>
+<line x1="60" y1="476" x2="128" y2="476" stroke="#2b7a3d" stroke-width="3" marker-end="url(#h_2b7a3d)"/>
+<line x1="162" y1="610" x2="162" y2="566" stroke="#2b7a3d" stroke-width="3" marker-end="url(#h_2b7a3d)"/>
+<rect x="232" y="424" width="150" height="58" rx="6" fill="#fff4de" stroke="#c77700" stroke-width="2.5" opacity="1"/>
+<text x="307" y="448" font-size="16" fill="#0b2a43" text-anchor="middle" font-weight="700">STM32</text>
+<text x="307" y="468" font-size="13" fill="#5b6773" text-anchor="middle">NUCLEO-G474RE</text>
+<rect x="232" y="492" width="150" height="58" rx="6" fill="#fff" stroke="#5b6773" stroke-width="2" opacity="1"/>
+<text x="307" y="513" font-size="13" fill="#0b2a43" text-anchor="middle">GPS · microSD</text>
+<text x="307" y="530" font-size="13" fill="#0b2a43" text-anchor="middle">INA219 (power)</text>
+<rect x="394" y="424" width="74" height="58" rx="6" fill="#fff" stroke="#5b6773" stroke-width="2" opacity="1"/>
+<text x="431" y="446" font-size="13" fill="#0b2a43" text-anchor="middle">ESP32</text>
+<text x="431" y="464" font-size="13" fill="#0b2a43" text-anchor="middle">Wi-Fi</text>
+<rect x="394" y="492" width="156" height="58" rx="6" fill="#efe8f7" stroke="#6a3fa0" stroke-width="2" opacity="1"/>
+<text x="472" y="513" font-size="13" fill="#0b2a43" text-anchor="middle">2×18650 · TP4056</text>
+<text x="472" y="530" font-size="13" fill="#0b2a43" text-anchor="middle">5 V boost</text>
+<rect x="480" y="424" width="70" height="58" rx="6" fill="#fff" stroke="#5b6773" stroke-width="2" stroke-dasharray="5,3" opacity="1"/>
+<text x="515" y="446" font-size="13" fill="#0b2a43" text-anchor="middle">USB-C /</text>
+<text x="515" y="464" font-size="13" fill="#0b2a43" text-anchor="middle">gland</text>
+<polyline points="200,346 200,380 307,380 307,424" fill="none" stroke="#5b6773" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#h_5b6773)"/>
+<text x="214" y="374" font-size="12" fill="#5b6773" text-anchor="start">UART</text>
+<polygon points="540,560 560,560 550,578" fill="#5b6773"/>
+<text x="560" y="592" font-size="13" fill="#5b6773" text-anchor="end">drain</text>
+<text x="116" y="404" font-size="12" fill="#0f7c8a" text-anchor="start" font-weight="700">SENSOR COMPARTMENT</text>
+<text x="554" y="404" font-size="12" fill="#c77700" text-anchor="end" font-weight="700">ELECTRONICS (dry)</text>
+<circle cx="84" cy="254" r="12" fill="#b3261e"/>
+<text x="84" y="259" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">1</text>
+<circle cx="225" cy="270" r="12" fill="#b3261e"/>
+<text x="225" y="275" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">2</text>
+<circle cx="500" cy="222" r="12" fill="#b3261e"/>
+<text x="500" y="227" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">3</text>
+<circle cx="96" cy="450" r="12" fill="#b3261e"/>
+<text x="96" y="455" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">4</text>
+<circle cx="588" cy="410" r="12" fill="#b3261e"/>
+<text x="588" y="415" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">5</text>
+<circle cx="588" cy="568" r="12" fill="#b3261e"/>
+<text x="588" y="573" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">6</text>
+<text x="104" y="196" font-size="14" fill="#5b6773" text-anchor="start">≈150 × 120 × 80 mm · 3D-printed · screw-on cover</text>
+<text x="48" y="632" font-size="13.2" fill="#0b2a43" text-anchor="start">1  Flush 8 mm PM inlet + 32 mm rain visor with 4 mm drip lip (no louvers, no mesh)</text>
+<text x="48" y="650" font-size="13.2" fill="#0b2a43" text-anchor="start">2  PMS7003 inlet unobstructed, short straight path, vibration-damped</text>
+<text x="48" y="668" font-size="13.2" fill="#0b2a43" text-anchor="start">3  PM exhaust at rear of lid under a deflector facing away from the inlet</text>
+<text x="48" y="686" font-size="13.2" fill="#0b2a43" text-anchor="start">4  BME688 chamber: two 6 mm slots on adjacent faces → fast air exchange</text>
+<text x="48" y="704" font-size="13.2" fill="#0b2a43" text-anchor="start">5  Internal partition separates sensor air from electronics heat</text>
+<text x="48" y="722" font-size="13.2" fill="#0b2a43" text-anchor="start">6  Sloped base + drain, sealed cable gland; inlet face points away from wind</text>
+<text x="48" y="744" font-size="12.5" fill="#b3261e" text-anchor="start" font-style="italic">Design targets from CFD study — to be confirmed by bench tests (wind, spray, smoke).</text>
+<rect x="660" y="112" width="690" height="640" rx="14" fill="#fbfcfe" stroke="#c5ced8" stroke-width="2" opacity="1"/>
+<rect x="660" y="112" width="690" height="46" rx="14" fill="#c77700"/><rect x="660" y="142" width="690" height="16" fill="#c77700"/>
+<circle cx="690" cy="135" r="15" fill="#fff"/>
+<text x="690" y="141" font-size="19" fill="#c77700" text-anchor="middle" font-weight="700">2</text>
+<text x="714" y="142" font-size="20" fill="#fff" text-anchor="start" font-weight="700">NODE ELECTRONICS &amp; EDGE FIRMWARE</text>
+<text x="676" y="186" font-size="14" fill="#5b6773" text-anchor="start" font-weight="700">SENSORS</text>
+<rect x="676" y="200" width="196" height="68" rx="8" fill="#fff" stroke="#0f7c8a" stroke-width="2.5" opacity="1"/>
+<text x="688" y="226" font-size="17" fill="#0b2a43" text-anchor="start" font-weight="700">PMS7003</text>
+<text x="688" y="250" font-size="12.2" fill="#5b6773" text-anchor="start">UART · PM1/2.5/10, 6 bins</text>
+<line x1="872" y1="234" x2="900" y2="234" stroke="#0f7c8a" stroke-width="2.5" marker-end="url(#h_0f7c8a)"/>
+<rect x="676" y="284" width="196" height="68" rx="8" fill="#fff" stroke="#2b7a3d" stroke-width="2.5" opacity="1"/>
+<text x="688" y="310" font-size="17" fill="#0b2a43" text-anchor="start" font-weight="700">BME688</text>
+<text x="688" y="334" font-size="12.2" fill="#5b6773" text-anchor="start">I²C · 10-step heater, T, RH</text>
+<line x1="872" y1="318" x2="900" y2="318" stroke="#2b7a3d" stroke-width="2.5" marker-end="url(#h_2b7a3d)"/>
+<rect x="676" y="368" width="196" height="68" rx="8" fill="#fff" stroke="#5b6773" stroke-width="2.5" opacity="1"/>
+<text x="688" y="394" font-size="17" fill="#0b2a43" text-anchor="start" font-weight="700">GPS NEO-6M</text>
+<text x="688" y="418" font-size="12.2" fill="#5b6773" text-anchor="start">UART · position &amp; time</text>
+<line x1="872" y1="402" x2="900" y2="402" stroke="#5b6773" stroke-width="2.5" marker-end="url(#h_5b6773)"/>
+<rect x="676" y="452" width="196" height="68" rx="8" fill="#fff" stroke="#6a3fa0" stroke-width="2.5" opacity="1"/>
+<text x="688" y="478" font-size="17" fill="#0b2a43" text-anchor="start" font-weight="700">INA219</text>
+<text x="688" y="502" font-size="12.2" fill="#5b6773" text-anchor="start">I²C · current / voltage</text>
+<line x1="872" y1="486" x2="900" y2="486" stroke="#6a3fa0" stroke-width="2.5" marker-end="url(#h_6a3fa0)"/>
+<rect x="902" y="196" width="298" height="350" rx="10" fill="#fff7e8" stroke="#c77700" stroke-width="3" opacity="1"/>
+<text x="1051" y="218" font-size="16.5" fill="#0b2a43" text-anchor="middle" font-weight="700">STM32 NUCLEO-G474RE</text>
+<text x="1051" y="236" font-size="11.5" fill="#5b6773" text-anchor="middle">Cortex-M4F · 170 MHz · 512 KB / 128 KB</text>
+<rect x="916" y="250" width="270" height="42" rx="6" fill="#fff" stroke="#c77700" stroke-width="1.8" opacity="1"/>
+<text x="1051" y="268" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">1 Hz sampling</text>
+<text x="1051" y="284" font-size="11" fill="#5b6773" text-anchor="middle">UART DMA · I²C · fault monitor</text>
+<line x1="1051" y1="292" x2="1051" y2="299" stroke="#c77700" stroke-width="1.6" marker-end="url(#h_c77700)"/>
+<rect x="916" y="299" width="270" height="42" rx="6" fill="#fff" stroke="#c77700" stroke-width="1.8" opacity="1"/>
+<text x="1051" y="317" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">60 s window · 30 s hop</text>
+<text x="1051" y="333" font-size="11" fill="#5b6773" text-anchor="middle">ring buffers, baseline tracking</text>
+<line x1="1051" y1="341" x2="1051" y2="348" stroke="#c77700" stroke-width="1.6" marker-end="url(#h_c77700)"/>
+<rect x="916" y="348" width="270" height="42" rx="6" fill="#fff" stroke="#c77700" stroke-width="1.8" opacity="1"/>
+<text x="1051" y="366" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">25 features</text>
+<text x="1051" y="382" font-size="11" fill="#5b6773" text-anchor="middle">size shape · gas curve · baseline</text>
+<line x1="1051" y1="390" x2="1051" y2="397" stroke="#c77700" stroke-width="1.6" marker-end="url(#h_c77700)"/>
+<rect x="916" y="397" width="270" height="42" rx="6" fill="#fff" stroke="#c77700" stroke-width="1.8" opacity="1"/>
+<text x="1051" y="415" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">int8 MLP (1.8 KB)</text>
+<text x="1051" y="431" font-size="11" fill="#5b6773" text-anchor="middle">5 class probabilities</text>
+<line x1="1051" y1="439" x2="1051" y2="446" stroke="#c77700" stroke-width="1.6" marker-end="url(#h_c77700)"/>
+<rect x="916" y="446" width="270" height="42" rx="6" fill="#fff" stroke="#c77700" stroke-width="1.8" opacity="1"/>
+<text x="1051" y="464" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">Confidence gate ≥ 0.95</text>
+<text x="1051" y="480" font-size="11" fill="#5b6773" text-anchor="middle">else uncertain / mixed / fault</text>
+<line x1="1051" y1="488" x2="1051" y2="495" stroke="#c77700" stroke-width="1.6" marker-end="url(#h_c77700)"/>
+<rect x="916" y="495" width="270" height="42" rx="6" fill="#fff" stroke="#c77700" stroke-width="1.8" opacity="1"/>
+<text x="1051" y="513" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">Reporting layer</text>
+<text x="1051" y="529" font-size="11" fill="#5b6773" text-anchor="middle">10-min source · corrected PM2.5</text>
+<text x="1214" y="186" font-size="14" fill="#5b6773" text-anchor="start" font-weight="700">OUTPUTS</text>
+<rect x="1214" y="200" width="128" height="92" rx="8" fill="#fff" stroke="#5b6773" stroke-width="2.5" opacity="1"/>
+<text x="1278" y="230" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">microSD log</text>
+<text x="1278" y="250.0" font-size="11" fill="#5b6773" text-anchor="middle">SPI · every</text>
+<text x="1278" y="264.5" font-size="11" fill="#5b6773" text-anchor="middle">window</text>
+<line x1="1200" y1="246" x2="1214" y2="246" stroke="#5b6773" stroke-width="2.5" marker-end="url(#h_5b6773)"/>
+<rect x="1214" y="308" width="128" height="92" rx="8" fill="#fff" stroke="#0f7c8a" stroke-width="2.5" opacity="1"/>
+<text x="1278" y="338" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">ESP32 → Wi-Fi</text>
+<text x="1278" y="358.0" font-size="11" fill="#5b6773" text-anchor="middle">UART link:</text>
+<text x="1278" y="372.5" font-size="11" fill="#5b6773" text-anchor="middle">label · confidence</text>
+<text x="1278" y="387.0" font-size="11" fill="#5b6773" text-anchor="middle">PM2.5 · GPS</text>
+<line x1="1200" y1="354" x2="1214" y2="354" stroke="#0f7c8a" stroke-width="2.5" marker-end="url(#h_0f7c8a)"/>
+<rect x="1214" y="416" width="128" height="92" rx="8" fill="#fff" stroke="#2b7a3d" stroke-width="2.5" opacity="1"/>
+<text x="1278" y="446" font-size="13.5" fill="#0b2a43" text-anchor="middle" font-weight="700">Local display</text>
+<text x="1278" y="466.0" font-size="11" fill="#5b6773" text-anchor="middle">optional: source</text>
+<text x="1278" y="480.5" font-size="11" fill="#5b6773" text-anchor="middle">+ AQI</text>
+<line x1="1200" y1="462" x2="1214" y2="462" stroke="#2b7a3d" stroke-width="2.5" marker-end="url(#h_2b7a3d)"/>
+<rect x="676" y="566" width="664" height="150" rx="10" fill="#f6f1fb" stroke="#6a3fa0" stroke-width="2" opacity="1"/>
+<text x="692" y="590" font-size="14" fill="#6a3fa0" text-anchor="start" font-weight="700">POWER CHAIN</text>
+<rect x="690" y="604" width="140" height="60" rx="8" fill="#fff" stroke="#6a3fa0" stroke-width="2" opacity="1"/>
+<text x="760" y="628" font-size="14" fill="#0b2a43" text-anchor="middle" font-weight="700">2×18650 Li-ion</text>
+<text x="760" y="648" font-size="11" fill="#5b6773" text-anchor="middle">≥ 2000 mAh</text>
+<line x1="830" y1="634" x2="852" y2="634" stroke="#6a3fa0" stroke-width="2.5" marker-end="url(#h_6a3fa0)"/>
+<rect x="852" y="604" width="140" height="60" rx="8" fill="#fff" stroke="#6a3fa0" stroke-width="2" opacity="1"/>
+<text x="922" y="628" font-size="14" fill="#0b2a43" text-anchor="middle" font-weight="700">TP4056</text>
+<text x="922" y="648" font-size="11" fill="#5b6773" text-anchor="middle">charge + protection</text>
+<line x1="992" y1="634" x2="1014" y2="634" stroke="#6a3fa0" stroke-width="2.5" marker-end="url(#h_6a3fa0)"/>
+<rect x="1014" y="604" width="140" height="60" rx="8" fill="#fff" stroke="#6a3fa0" stroke-width="2" opacity="1"/>
+<text x="1084" y="628" font-size="14" fill="#0b2a43" text-anchor="middle" font-weight="700">5 V boost</text>
+<text x="1084" y="648" font-size="11" fill="#5b6773" text-anchor="middle">PMS7003 (5 V)</text>
+<line x1="1154" y1="634" x2="1176" y2="634" stroke="#6a3fa0" stroke-width="2.5" marker-end="url(#h_6a3fa0)"/>
+<rect x="1176" y="604" width="140" height="60" rx="8" fill="#fff" stroke="#6a3fa0" stroke-width="2" opacity="1"/>
+<text x="1246" y="628" font-size="14" fill="#0b2a43" text-anchor="middle" font-weight="700">3.3 V rail</text>
+<text x="1246" y="648" font-size="11" fill="#5b6773" text-anchor="middle">logic + sensors</text>
+<text x="692" y="683" font-size="12.2" fill="#5b6773" text-anchor="start">Fixed nodes: mains or 10 W solar panel.  INA219 logs consumption for battery-life tests.</text>
+<text x="692" y="700" font-size="12.2" fill="#5b6773" text-anchor="start">Custom board + duty-cycled PMS7003 targets 24 h+ battery runtime.</text>
+<rect x="1370" y="112" width="600" height="640" rx="14" fill="#fbfcfe" stroke="#c5ced8" stroke-width="2" opacity="1"/>
+<rect x="1370" y="112" width="600" height="46" rx="14" fill="#2b7a3d"/><rect x="1370" y="142" width="600" height="16" fill="#2b7a3d"/>
+<circle cx="1400" cy="135" r="15" fill="#fff"/>
+<text x="1400" y="141" font-size="19" fill="#2b7a3d" text-anchor="middle" font-weight="700">3</text>
+<text x="1424" y="142" font-size="20" fill="#fff" text-anchor="start" font-weight="700">CONNECTIVITY &amp; CITY PLATFORM</text>
+<rect x="1390" y="180" width="560" height="70" rx="10" fill="#fff" stroke="#0f7c8a" stroke-width="2.5" opacity="1"/>
+<text x="1670" y="208" font-size="18" fill="#0b2a43" text-anchor="middle" font-weight="700">Field nodes  (PolSo units)</text>
+<text x="1670" y="232" font-size="13" fill="#5b6773" text-anchor="middle">decide on-chip · send a few bytes per update (offline-capable, SD backup)</text>
+<line x1="1670" y1="250" x2="1670" y2="282" stroke="#0f7c8a" stroke-width="3" marker-end="url(#h_0f7c8a)"/>
+<text x="1685" y="272" font-size="13" fill="#0f7c8a" text-anchor="start" font-weight="700">Wi-Fi / 4G (SIM)</text>
+<rect x="1390" y="284" width="560" height="78" rx="10" fill="#eaf6ee" stroke="#2b7a3d" stroke-width="2.5" opacity="1"/>
+<text x="1670" y="312" font-size="18" fill="#0b2a43" text-anchor="middle" font-weight="700">MQTT broker + cloud time-series database</text>
+<text x="1670" y="336" font-size="13" fill="#5b6773" text-anchor="middle">geo-tagged label · confidence · PM2.5 · device health · raw features</text>
+<polyline points="1670,362 1670,382 1482,382 1482,404" fill="none" stroke="#2b7a3d" stroke-width="2.5" marker-end="url(#h_2b7a3d)"/>
+<rect x="1390" y="404" width="184" height="128" rx="10" fill="#fff" stroke="#2b7a3d" stroke-width="2.5" opacity="1"/>
+<text x="1482" y="430" font-size="15" fill="#0b2a43" text-anchor="middle" font-weight="700">City dashboard</text>
+<text x="1482" y="452.0" font-size="11.8" fill="#5b6773" text-anchor="middle">BMC / MPCB unified</text>
+<text x="1482" y="467.5" font-size="11.8" fill="#5b6773" text-anchor="middle">sensor dashboard</text>
+<text x="1482" y="483.0" font-size="11.8" fill="#5b6773" text-anchor="middle">(already links ~400 site</text>
+<text x="1482" y="498.5" font-size="11.8" fill="#5b6773" text-anchor="middle">sensors)</text>
+<polyline points="1670,362 1670,382 1670,382 1670,404" fill="none" stroke="#c77700" stroke-width="2.5" marker-end="url(#h_c77700)"/>
+<rect x="1578" y="404" width="184" height="128" rx="10" fill="#fff" stroke="#c77700" stroke-width="2.5" opacity="1"/>
+<text x="1670" y="430" font-size="15" fill="#0b2a43" text-anchor="middle" font-weight="700">Ward squad alerts</text>
+<text x="1670" y="452.0" font-size="11.8" fill="#5b6773" text-anchor="middle">“Construction dust · 97%</text>
+<text x="1670" y="467.5" font-size="11.8" fill="#5b6773" text-anchor="middle">· Site 14 north fence ·</text>
+<text x="1670" y="483.0" font-size="11.8" fill="#5b6773" text-anchor="middle">14:32”</text>
+<polyline points="1670,362 1670,382 1858,382 1858,404" fill="none" stroke="#0f7c8a" stroke-width="2.5" marker-end="url(#h_0f7c8a)"/>
+<rect x="1766" y="404" width="184" height="128" rx="10" fill="#fff" stroke="#0f7c8a" stroke-width="2.5" opacity="1"/>
+<text x="1858" y="430" font-size="15" fill="#0b2a43" text-anchor="middle" font-weight="700">Public map &amp; display</text>
+<text x="1858" y="452.0" font-size="11.8" fill="#5b6773" text-anchor="middle">free map; source + AQI</text>
+<text x="1858" y="467.5" font-size="11.8" fill="#5b6773" text-anchor="middle">shown outside the site</text>
+<rect x="1390" y="560" width="560" height="150" rx="10" fill="#fff" stroke="#5b6773" stroke-width="2" stroke-dasharray="7,4" opacity="1"/>
+<text x="1406" y="586" font-size="14" fill="#5b6773" text-anchor="start" font-weight="700">DATA &amp; MODEL LIFECYCLE</text>
+<text x="1406" y="610" font-size="13.2" fill="#0b2a43" text-anchor="start">•  Labelled field data + inspector confirmations stored for retraining</text>
+<text x="1406" y="631" font-size="13.2" fill="#0b2a43" text-anchor="start">•  Region packs: retrain the 1.8 KB model per city, push over the air (OTA)</text>
+<text x="1406" y="652" font-size="13.2" fill="#0b2a43" text-anchor="start">•  Open data API for municipal bodies, builders (B2B) and researchers</text>
+<text x="1406" y="673" font-size="13.2" fill="#0b2a43" text-anchor="start">•  Alerts verified by inspectors → field-precision metric for the pilot</text>
+<g transform="translate(0,32)">
+<rect x="30" y="742" width="990" height="490" rx="14" fill="#fbfcfe" stroke="#c5ced8" stroke-width="2" opacity="1"/>
+<rect x="30" y="742" width="990" height="46" rx="14" fill="#0b2a43"/><rect x="30" y="772" width="990" height="16" fill="#0b2a43"/>
+<circle cx="60" cy="765" r="15" fill="#fff"/>
+<text x="60" y="771" font-size="19" fill="#0b2a43" text-anchor="middle" font-weight="700">4</text>
+<text x="84" y="772" font-size="20" fill="#fff" text-anchor="start" font-weight="700">DEPLOYMENT LAYOUT — one 2 × 2 km ward (e.g. P-North, Malad West)</text>
+<rect x="60" y="806" width="520" height="390" rx="6" fill="#f4f7ee" stroke="#9fb28a" stroke-width="2" opacity="1"/>
+<rect x="60" y="1138" width="520" height="28" fill="#cfd5dc"/>
+<text x="72" y="1157" font-size="13" fill="#5b6773" text-anchor="start" font-weight="700">Highway</text>
+<circle cx="150" cy="861" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="150" cy="941" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="150" cy="1021" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="150" cy="1101" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="265" cy="861" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="265" cy="941" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="265" cy="1101" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="380" cy="861" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="380" cy="941" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="380" cy="1101" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="495" cy="861" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="495" cy="941" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="495" cy="1021" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<circle cx="495" cy="1101" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<rect x="272" y="956" width="116" height="40" fill="#f3e2b3" stroke="#c77700" stroke-width="2.5" stroke-dasharray="6,4"/>
+<text x="330" y="981" font-size="11.5" fill="#c77700" text-anchor="middle" font-weight="700">Construction site</text>
+<circle cx="272" cy="976" r="10" fill="#6a3fa0" stroke="#fff" stroke-width="2"/><circle cx="388" cy="976" r="10" fill="#6a3fa0" stroke="#fff" stroke-width="2"/>
+<text x="272" y="1014" font-size="12" fill="#6a3fa0" text-anchor="middle" font-weight="700">upwind</text>
+<text x="388" y="1014" font-size="12" fill="#6a3fa0" text-anchor="middle" font-weight="700">downwind</text>
+<rect x="68" y="1006" width="62" height="62" fill="#d9dde3" stroke="#5b6773" stroke-width="1.6"/>
+<text x="99" y="1042" font-size="12" fill="#5b6773" text-anchor="middle" font-weight="700">Industry</text>
+<rect x="512" y="834" width="60" height="52" fill="#e3d3c0" stroke="#5b6773" stroke-width="1.6"/>
+<text x="542" y="864" font-size="12" fill="#5b6773" text-anchor="middle" font-weight="700">Dump</text>
+<polygon points="542,1021 564,1058 520,1058" fill="#b3261e"/>
+<text x="542" y="1076" font-size="12" fill="#b3261e" text-anchor="middle" font-weight="700">CAAQMS</text>
+<circle cx="542" cy="1098" r="8" fill="#0f7c8a" stroke="#fff" stroke-width="2"/>
+<text x="542" y="1118" font-size="11" fill="#5b6773" text-anchor="middle">co-located</text>
+<line x1="150" y1="828" x2="360" y2="828" stroke="#5b6773" stroke-width="3" marker-end="url(#h_5b6773)"/>
+<text x="150" y="822" font-size="12" fill="#5b6773" text-anchor="start">prevailing wind (SW) →</text>
+<text x="610" y="826" font-size="14" fill="#5b6773" text-anchor="start" font-weight="700">LEGEND</text>
+<circle cx="620" cy="846" r="9" fill="#0f7c8a"/>
+<text x="638" y="851" font-size="14" fill="#0b2a43" text-anchor="start">Grid node, ~500 m spacing (16-node ward grid)</text>
+<circle cx="620" cy="874" r="9" fill="#6a3fa0"/>
+<text x="638" y="879" font-size="14" fill="#0b2a43" text-anchor="start">Fence-line pair: site share = downwind − upwind</text>
+<polygon points="620,894 631,912 609,912" fill="#b3261e"/>
+<text x="638" y="909" font-size="14" fill="#0b2a43" text-anchor="start">Reference station (CAAQMS) for co-location</text>
+<text x="610" y="950" font-size="14" fill="#5b6773" text-anchor="start" font-weight="700">ROLLOUT</text>
+<rect x="610" y="962" width="390" height="64" rx="8" fill="#fff" stroke="#0f7c8a" stroke-width="2.5" opacity="1"/>
+<text x="624" y="988" font-size="15.5" fill="#0b2a43" text-anchor="start" font-weight="700">Pilot · months 0–3</text>
+<text x="624" y="1011" font-size="12.5" fill="#5b6773" text-anchor="start">10 units · chamber tests · 2-week CAAQMS co-location</text>
+<line x1="805" y1="1026" x2="805" y2="1038" stroke="#0f7c8a" stroke-width="2.5" marker-end="url(#h_0f7c8a)"/>
+<rect x="610" y="1038" width="390" height="64" rx="8" fill="#fff" stroke="#c77700" stroke-width="2.5" opacity="1"/>
+<text x="624" y="1064" font-size="15.5" fill="#0b2a43" text-anchor="start" font-weight="700">One ward · months 3–9</text>
+<text x="624" y="1087" font-size="12.5" fill="#5b6773" text-anchor="start">16-node grid + fence-line pairs · alerts to ward squad</text>
+<line x1="805" y1="1102" x2="805" y2="1114" stroke="#c77700" stroke-width="2.5" marker-end="url(#h_c77700)"/>
+<rect x="610" y="1114" width="390" height="64" rx="8" fill="#fff" stroke="#2b7a3d" stroke-width="2.5" opacity="1"/>
+<text x="624" y="1140" font-size="15.5" fill="#0b2a43" text-anchor="start" font-weight="700">City-wide · months 9–24</text>
+<text x="624" y="1163" font-size="12.5" fill="#5b6773" text-anchor="start">~400 nodes · BMC unified dashboard + public map</text>
+<text x="610" y="1198" font-size="12.5" fill="#5b6773" text-anchor="start">Mounting: pole or fence clamp · tool-free service.</text>
+<rect x="1040" y="742" width="930" height="490" rx="14" fill="#fbfcfe" stroke="#c5ced8" stroke-width="2" opacity="1"/>
+<rect x="1040" y="742" width="930" height="46" rx="14" fill="#6a3fa0"/><rect x="1040" y="772" width="930" height="16" fill="#6a3fa0"/>
+<circle cx="1070" cy="765" r="15" fill="#fff"/>
+<text x="1070" y="771" font-size="19" fill="#6a3fa0" text-anchor="middle" font-weight="700">5</text>
+<text x="1094" y="772" font-size="20" fill="#fff" text-anchor="start" font-weight="700">FIELD CALIBRATION &amp; VALIDATION LOOP (physical hardware)</text>
+<rect x="1064" y="810" width="196" height="120" rx="10" fill="#fff" stroke="#0f7c8a" stroke-width="2.5" opacity="1"/>
+<text x="1162" y="838" font-size="15.5" fill="#0b2a43" text-anchor="middle" font-weight="700">Bench tests</text>
+<text x="1162" y="862" font-size="12.2" fill="#5b6773" text-anchor="middle">wind fan, spray,</text>
+<text x="1162" y="878" font-size="12.2" fill="#5b6773" text-anchor="middle">smoke-pellet exhaust, BME</text>
+<text x="1162" y="894" font-size="12.2" fill="#5b6773" text-anchor="middle">puff response</text>
+<line x1="1260" y1="870" x2="1276" y2="870" stroke="#0f7c8a" stroke-width="2.5" marker-end="url(#h_0f7c8a)"/>
+<rect x="1276" y="810" width="196" height="120" rx="10" fill="#fff" stroke="#c77700" stroke-width="2.5" opacity="1"/>
+<text x="1374" y="838" font-size="15.5" fill="#0b2a43" text-anchor="middle" font-weight="700">Chamber tests</text>
+<text x="1374" y="862" font-size="12.2" fill="#5b6773" text-anchor="middle">road dust · incense ·</text>
+<text x="1374" y="878" font-size="12.2" fill="#5b6773" text-anchor="middle">exhaust · smoke (labelled</text>
+<text x="1374" y="894" font-size="12.2" fill="#5b6773" text-anchor="middle">data)</text>
+<line x1="1472" y1="870" x2="1488" y2="870" stroke="#c77700" stroke-width="2.5" marker-end="url(#h_c77700)"/>
+<rect x="1488" y="810" width="196" height="120" rx="10" fill="#fff" stroke="#b3261e" stroke-width="2.5" opacity="1"/>
+<text x="1586" y="838" font-size="15.5" fill="#0b2a43" text-anchor="middle" font-weight="700">CAAQMS co-location</text>
+<text x="1586" y="862" font-size="12.2" fill="#5b6773" text-anchor="middle">2 weeks at start, then</text>
+<text x="1586" y="878" font-size="12.2" fill="#5b6773" text-anchor="middle">every 2 months (BMC rule)</text>
+<line x1="1684" y1="870" x2="1700" y2="870" stroke="#b3261e" stroke-width="2.5" marker-end="url(#h_b3261e)"/>
+<rect x="1700" y="810" width="196" height="120" rx="10" fill="#fff" stroke="#6a3fa0" stroke-width="2.5" opacity="1"/>
+<text x="1798" y="838" font-size="15.5" fill="#0b2a43" text-anchor="middle" font-weight="700">Correction + retrain</text>
+<text x="1798" y="862" font-size="12.2" fill="#5b6773" text-anchor="middle">humidity/source PM2.5</text>
+<text x="1798" y="878" font-size="12.2" fill="#5b6773" text-anchor="middle">correction · region model</text>
+<rect x="1700" y="980" width="196" height="90" rx="10" fill="#fff" stroke="#2b7a3d" stroke-width="2.5" opacity="1"/>
+<text x="1798" y="1008" font-size="15.5" fill="#0b2a43" text-anchor="middle" font-weight="700">OTA update</text>
+<text x="1798" y="1032" font-size="12.2" fill="#5b6773" text-anchor="middle">1.8 KB model pushed</text>
+<text x="1798" y="1048" font-size="12.2" fill="#5b6773" text-anchor="middle">to every node</text>
+<polyline points="1798,930 1798,980" fill="none" stroke="#6a3fa0" stroke-width="2.5" marker-end="url(#h_6a3fa0)"/>
+<polyline points="1700,1030 1160,1030 1160,930" fill="none" stroke="#2b7a3d" stroke-width="2.5" stroke-dasharray="8,5" marker-end="url(#h_2b7a3d)"/>
+<text x="1430" y="1022" font-size="12.5" fill="#2b7a3d" text-anchor="middle" font-style="italic">updated nodes re-enter the field → repeat</text>
+<rect x="1064" y="1104" width="832" height="100" rx="10" fill="#faf7ff" stroke="#c9b8e6" stroke-width="1.8" opacity="1"/>
+<text x="1080" y="1130" font-size="13.5" fill="#6a3fa0" text-anchor="start" font-weight="700">ACCEPTANCE CHECKS BEFORE CLAIMING ACCURACY (from the verification plan)</text>
+<text x="1080" y="1154" font-size="12.6" fill="#0b2a43" text-anchor="start">PM2.5 vs reference: slope 1.0 ± 0.35, intercept −5…+5 µg/m³, R² ≥ 0.70, RMSE ≤ 7 µg/m³ (EPA-style)  ·  source macro-F1 vs observer log ≥ 0.75</text>
+<text x="1080" y="1175" font-size="12.6" fill="#0b2a43" text-anchor="start">selective accuracy ≥ 0.90 at coverage ≥ 0.70  ·  unit-to-unit SD ≤ 5 µg/m³  ·  co-located units agree on ≥ 85 % of windows</text>
+<text x="1064" y="1090" font-size="13.5" fill="#0b2a43" text-anchor="start" font-weight="700">Milestones:  1 Dec 2026 report + working prototype   →   15–18 Dec 2026 live demo at IIT Bombay</text>
+</g>
+</svg>

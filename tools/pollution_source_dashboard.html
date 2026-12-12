@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pollution Source Attribution — Console</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#0A1512; --panel:#0F2019; --panel-2:#122A21;
+    --line:#1E3B30; --line-soft:#16281F;
+    --green:#6FFFB0; --green-dim:#3E8C68;
+    --amber:#FFB74A; --steel:#5F93A6;
+    --text:#E8F5EC; --muted:#7FA391; --muted-2:#4F7362;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Space Grotesk',sans-serif;
+    background-image:
+      radial-gradient(ellipse at 15% -10%, rgba(111,255,176,0.06), transparent 45%),
+      repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .wrap{max-width:1180px; margin:0 auto; padding:28px 24px 60px;}
+
+  header{display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:22px; flex-wrap:wrap; gap:12px;}
+  header h1{font-size:26px; font-weight:700; margin:0; letter-spacing:-0.01em;}
+  header p{margin:6px 0 0; color:var(--muted); font-size:13.5px; max-width:520px;}
+  .status{display:flex; align-items:center; gap:8px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--green);}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.35;}}
+
+  .grid{display:grid; grid-template-columns:1.1fr 0.9fr; gap:18px;}
+  @media(max-width:860px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 20px;}
+  .panel h2{font-size:13px; text-transform:none; letter-spacing:0.02em; margin:0 0 14px; color:var(--muted); font-weight:500; border-bottom:1px solid var(--line-soft); padding-bottom:10px;}
+
+  /* Classification hero */
+  .classify{grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:0;}
+  @media(max-width:700px){.classify{grid-template-columns:1fr;}}
+  .classify .left{padding-right:24px; border-right:1px solid var(--line-soft);}
+  @media(max-width:700px){.classify .left{border-right:none; border-bottom:1px solid var(--line-soft); padding-right:0; padding-bottom:16px; margin-bottom:16px;}}
+  .label-tag{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--muted-2); margin-bottom:6px;}
+  #predClass{font-size:34px; font-weight:700; color:var(--green); line-height:1.1; min-height:42px;}
+  .conf-row{display:flex; align-items:center; gap:10px; margin-top:14px;}
+  .conf-track{flex:1; height:8px; background:var(--line-soft); border-radius:4px; overflow:hidden;}
+  #confFill{height:100%; background:linear-gradient(90deg,var(--green-dim),var(--green)); width:0%; transition:width .5s ease;}
+  #confVal{font-family:'IBM Plex Mono',monospace; font-size:13px; width:48px; text-align:right;}
+  #statusMsg{margin-top:12px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--muted);}
+  .why{margin-top:16px; font-size:12.5px; color:var(--muted); line-height:1.6;}
+  .why b{color:var(--text); font-weight:500;}
+
+  canvas{width:100%; display:block;}
+  .chart-label{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--muted-2); margin-top:6px;}
+
+  /* Architecture */
+  .flow{display:flex; align-items:stretch; gap:0; overflow-x:auto; padding:6px 0 2px;}
+  .flow-step{flex:1; min-width:118px; text-align:center; padding:14px 8px; position:relative;}
+  .flow-step .icon{width:34px; height:34px; margin:0 auto 8px; border:1px solid var(--green-dim); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--green);}
+  .flow-step .t{font-size:12px; font-weight:500;}
+  .flow-step .d{font-size:10.5px; color:var(--muted-2); margin-top:3px; line-height:1.4;}
+  .arrow{align-self:center; color:var(--muted-2); font-size:16px; padding:0 4px;}
+
+  /* Confusion matrix */
+  table.cm{border-collapse:collapse; width:100%; font-family:'IBM Plex Mono',monospace; font-size:10.5px;}
+  table.cm th, table.cm td{border:1px solid var(--line-soft); padding:6px 4px; text-align:center;}
+  table.cm th{color:var(--muted); font-weight:500; font-size:9.5px;}
+  table.cm td.rowh{color:var(--muted); text-align:right; padding-right:8px; font-size:9.5px;}
+
+  .legend{display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:12px; font-size:11px; color:var(--muted); font-family:'IBM Plex Mono',monospace;}
+  .legend span{display:inline-flex; align-items:center; gap:5px;}
+  .sw{width:9px; height:9px; border-radius:2px; display:inline-block;}
+
+  footer{margin-top:24px; font-size:11.5px; color:var(--muted-2); font-family:'IBM Plex Mono',monospace; text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Pollution Source Attribution</h1>
+      <p>PM + gas/VOC sensor fusion, running as a live edge-inference simulation for presentation.</p>
+    </div>
+    <div class="status"><span class="dot"></span> SIMULATION RUNNING</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- Live classification hero -->
+    <div class="panel classify">
+      <div class="left">
+        <div class="label-tag">CURRENT WINDOW · 30s SLIDING</div>
+        <div id="predClass">—</div>
+        <div class="conf-row">
+          <div class="conf-track"><div id="confFill"></div></div>
+          <div id="confVal" class="mono">0%</div>
+        </div>
+        <div id="statusMsg">device idle</div>
+        <div class="why" id="whyBox"></div>
+      </div>
+      <div>
+        <div class="chart-label">PM SIZE-BIN COUNTS (0.3–10µm)</div>
+        <canvas id="pmChart" height="110"></canvas>
+        <div class="chart-label" style="margin-top:14px;">GAS/VOC RESPONSE (trailing 20 windows)</div>
+        <canvas id="gasChart" height="90"></canvas>
+      </div>
+    </div>
+
+    <!-- Architecture -->
+    <div class="panel" style="grid-column:1 / -1;">
+      <h2>System data flow</h2>
+      <div class="flow">
+        <div class="flow-step"><div class="icon">◐</div><div class="t">PM sensor</div><div class="d">PMS7003 size bins</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="icon">◆</div><div class="t">Gas sensor</div><div class="d">BME688 VOC/IAQ</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="icon">▨</div><div class="t">Feature extraction</div><div class="d">size-dist + dynamics</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="icon">⬢</div><div class="t">Fusion + PCA</div><div class="d">concat, reduce</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="icon">▲</div><div class="t">Edge classifier</div><div class="d">TinyML forest</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="icon">▤</div><div class="t">Log + sync</div><div class="d">microSD → BLE/app</div></div>
+      </div>
+    </div>
+
+    <!-- PCA scatter -->
+    <div class="panel">
+      <h2>Feature space (PCA projection, trained model)</h2>
+      <canvas id="pcaChart" height="230"></canvas>
+      <div class="legend" id="pcaLegend"></div>
+    </div>
+
+    <!-- Confusion matrix -->
+    <div class="panel">
+      <h2>Held-out test accuracy — confusion matrix</h2>
+      <div id="cmHolder"></div>
+      <div class="chart-label" style="margin-top:10px;">150 samples/class · RandomForest on 8-component PCA features</div>
+    </div>
+
+  </div>
+
+  <footer>Simulated sensor data · illustrative of expected class separability, not field-measured values</footer>
+</div>
+
+<script>
+const CLASSES = ["vehicle_exhaust","biomass_burning","dust","industrial","background"];
+const COLORS = {
+  vehicle_exhaust:"#FFB74A", biomass_burning:"#FF6B5E",
+  dust:"#C9A24B", industrial:"#5F93A6", background:"#6FFFB0"
+};
+const PM_BINS = ["0.3","0.5","1.0","2.5","5.0","10"];
+
+const BASE_PM = {
+  vehicle_exhaust:[800,600,300,120,20,5],
+  biomass_burning:[1200,900,500,300,60,15],
+  dust:[100,150,300,500,400,250],
+  industrial:[500,450,350,250,100,40],
+  background:[50,40,20,8,2,1]
+};
+const BASE_GAS = { // [voc_resistance, iaq, temp_rise]
+  vehicle_exhaust:[40,180,2.0],
+  biomass_burning:[25,220,3.5],
+  dust:[90,60,0.3],
+  industrial:[55,150,1.5],
+  background:[95,40,0.1]
+};
+
+function noisy(arr, sigma){ return arr.map(v => Math.max(0, v * (1 + (Math.random()-0.5)*2*sigma))); }
+
+// simple centroid classifier over normalized [pm(6) + gas(3)] vector, mimicking the trained edge model
+function normVec(pm, gas){
+  const pmSum = pm.reduce((a,b)=>a+b,0)||1;
+  const pmN = pm.map(v=>v/pmSum);
+  const gasMax = [100,250,4];
+  const gasN = gas.map((v,i)=>v/gasMax[i]);
+  return [...pmN, ...gasN];
+}
+const CENTROIDS = {};
+CLASSES.forEach(c => CENTROIDS[c] = normVec(BASE_PM[c], BASE_GAS[c]));
+
+function classify(pm, gas){
+  const v = normVec(pm, gas);
+  const dists = {};
+  CLASSES.forEach(c=>{
+    let d=0;
+    for(let i=0;i<v.length;i++) d += (v[i]-CENTROIDS[c][i])**2;
+    dists[c] = Math.sqrt(d);
+  });
+  // convert distances to softmax-like confidence
+  const inv = {}; let sum=0;
+  CLASSES.forEach(c=>{ inv[c] = 1/(dists[c]+0.02); sum+=inv[c]; });
+  let best=null, bestP=-1;
+  const probs = {};
+  CLASSES.forEach(c=>{ probs[c]=inv[c]/sum; if(probs[c]>bestP){bestP=probs[c]; best=c;} });
+  return {best, conf:bestP, probs};
+}
+
+// ---------- Canvas helpers ----------
+function setupCanvas(cv){
+  const dpr = window.devicePixelRatio||1;
+  const rect = cv.getBoundingClientRect();
+  cv.width = rect.width*dpr; cv.height = cv.height ? cv.height*dpr/dpr*dpr : 100*dpr;
+  cv.style.height = (cv.height/dpr)+"px";
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr,dpr);
+  return ctx;
+}
+
+const pmCanvas = document.getElementById("pmChart");
+const gasCanvas = document.getElementById("gasChart");
+const pcaCanvas = document.getElementById("pcaChart");
+
+function drawBarChart(cv, values, maxVal, color, labels){
+  const w = cv.getBoundingClientRect().width, h = cv.height;
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0,0,w,h);
+  const n = values.length, gap=10, bw=(w-gap*(n+1))/n;
+  ctx.font = "9px IBM Plex Mono";
+  values.forEach((v,i)=>{
+    const bh = Math.max(2,(v/maxVal)*(h-22));
+    const x = gap + i*(bw+gap);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(x, h-bh-14, bw, bh);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#7FA391";
+    ctx.textAlign="center";
+    ctx.fillText(labels[i], x+bw/2, h-3);
+  });
+}
+
+let gasHistory = [[],[],[]]; // 3 series trailing
+function drawLineChart(cv, history, colors, labels){
+  const w = cv.getBoundingClientRect().width, h = cv.height;
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0,0,w,h);
+  const maxLen = 20;
+  const allVals = history.flat();
+  const maxV = Math.max(1,...allVals);
+  history.forEach((series,si)=>{
+    ctx.beginPath();
+    ctx.strokeStyle = colors[si];
+    ctx.lineWidth = 1.6;
+    series.forEach((v,i)=>{
+      const x = (i/(maxLen-1))*w;
+      const y = h - (v/maxV)*(h-10) - 4;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  });
+  ctx.font="9px IBM Plex Mono";
+  labels.forEach((l,i)=>{
+    ctx.fillStyle = colors[i];
+    ctx.fillText(l, 6 + i*70, 10);
+  });
+}
+
+// ---------- PCA scatter (static real data) ----------
+const SCATTER = {"vehicle_exhaust": [[-2.469, -0.062], [-2.482, -0.168], [-2.503, -0.136], [-2.625, 0.026], [-2.3, -0.235], [-2.736, 0.236], [-2.189, -0.596], [-2.464, 0.0], [-2.496, 0.245], [-2.581, 0.038], [-2.238, -0.587], [-2.3, -0.23], [-2.354, -0.258], [-2.5, -0.127], [-2.526, -0.194], [-2.43, -0.128], [-2.57, -0.176], [-2.455, -0.162], [-2.562, -0.101], [-2.737, 0.55], [-2.576, 0.025], [-2.812, 0.492], [-2.875, 0.369], [-2.73, 0.223], [-2.806, 0.232], [-2.423, -0.331], [-2.577, 0.036], [-2.434, -0.172], [-2.547, 0.22], [-2.06, -0.819], [-2.578, -0.23], [-2.455, -0.116], [-2.553, -0.127], [-2.696, -0.018], [-2.517, -0.287], [-2.546, -0.341], [-2.681, 0.352], [-2.582, 0.058], [-2.293, -0.411], [-2.416, -0.518]], "biomass_burning": [[-3.15, 2.55], [-2.951, 2.654], [-2.713, 2.959], [-3.099, 2.976], [-2.958, 3.122], [-2.846, 2.77], [-2.754, 2.618], [-2.74, 2.435], [-3.362, 3.003], [-2.822, 2.615], [-2.98, 2.828], [-2.87, 3.274], [-3.007, 2.648], [-2.943, 2.822], [-2.684, 2.963], [-2.946, 2.544], [-2.469, 2.014], [-2.707, 2.221], [-3.234, 2.615], [-3.221, 3.034], [-3.214, 2.784], [-3.113, 3.119], [-3.071, 2.932], [-3.286, 3.331], [-2.682, 1.765], [-2.873, 2.466], [-3.149, 2.69], [-2.865, 2.338], [-3.136, 2.336], [-3.032, 2.534], [-2.955, 2.453], [-2.831, 2.522], [-3.23, 2.82], [-2.31, 1.333], [-2.851, 2.707], [-2.905, 2.89], [-3.365, 3.055], [-3.255, 3.278], [-3.119, 3.284], [-2.686, 1.563]], "dust": [[6.084, 0.962], [5.816, 1.45], [6.232, 1.572], [5.862, 1.097], [6.441, 1.648], [5.045, 0.441], [5.45, 1.09], [5.698, 1.362], [5.749, 1.024], [5.915, 1.329], [4.882, 0.072], [5.798, 0.958], [5.47, 0.565], [5.526, 0.968], [5.638, 1.188], [6.447, 1.619], [6.098, 1.503], [6.218, 0.839], [5.667, 0.591], [6.288, 1.383], [5.774, 1.296], [5.951, 1.01], [6.486, 1.185], [6.671, 1.5], [6.357, 1.224], [6.106, 1.673], [5.634, 0.989], [5.642, 1.149], [6.348, 1.519], [6.097, 1.608], [6.376, 1.189], [4.767, 0.469], [5.312, 0.943], [5.852, 1.131], [6.306, 1.073], [6.708, 1.218], [6.374, 1.706], [6.279, 1.382], [6.475, 1.073], [5.173, 0.2]], "industrial": [[-0.096, -0.132], [0.069, 0.722], [0.011, 0.15], [-0.159, 0.308], [0.072, 0.435], [-0.051, 0.319], [-0.299, 0.66], [-0.106, 0.804], [-0.265, 0.324], [0.011, -0.075], [-0.488, 0.507], [-0.322, 0.279], [-0.154, 0.488], [0.101, 0.74], [-0.288, 0.339], [0.059, 0.726], [-0.25, 0.237], [0.085, 0.397], [-0.098, 0.17], [-0.324, 0.508], [-0.106, 0.653], [0.015, 0.395], [-0.228, 0.221], [-0.131, 0.658], [0.057, 0.209], [-0.033, 0.145], [-0.077, 0.844], [-0.337, 0.122], [0.03, 0.642], [-0.559, 1.222], [0.13, 0.619], [-0.162, 0.527], [-0.07, 0.765], [-0.001, 0.616], [-0.036, 0.113], [-0.427, 1.201], [-0.305, 0.821], [-0.087, 0.56], [0.095, 0.02], [-0.131, 0.18]], "background": [[-0.293, -4.068], [-0.322, -4.127], [-0.337, -4.157], [-0.3, -4.113], [-0.319, -4.114], [-0.343, -4.133], [-0.328, -4.106], [-0.245, -4.145], [-0.345, -4.145], [-0.25, -4.073], [-0.264, -4.15], [-0.287, -4.15], [-0.333, -4.05], [-0.258, -4.11], [-0.287, -4.137], [-0.331, -4.022], [-0.291, -4.145], [-0.286, -4.119], [-0.272, -4.102], [-0.264, -4.094], [-0.35, -4.137], [-0.287, -4.106], [-0.259, -4.181], [-0.271, -4.134], [-0.298, -4.135], [-0.324, -4.161], [-0.278, -4.059], [-0.303, -4.192], [-0.28, -4.158], [-0.318, -4.071], [-0.363, -4.193], [-0.338, -4.141], [-0.251, -4.114], [-0.241, -4.161], [-0.354, -4.122], [-0.319, -4.197], [-0.275, -4.167], [-0.326, -4.096], [-0.268, -4.117], [-0.242, -4.156]]};
+function drawScatter(){
+  const ctx = setupCanvas(pcaCanvas);
+  const rect = pcaCanvas.getBoundingClientRect();
+  const w = rect.width, h = 230;
+  ctx.clearRect(0,0,w,h);
+  let allX=[], allY=[];
+  CLASSES.forEach(c=> SCATTER[c].forEach(p=>{allX.push(p[0]); allY.push(p[1]);}));
+  const minX=Math.min(...allX), maxX=Math.max(...allX);
+  const minY=Math.min(...allY), maxY=Math.max(...allY);
+  const pad=20;
+  function sx(x){ return pad + (x-minX)/(maxX-minX)*(w-2*pad); }
+  function sy(y){ return h-pad - (y-minY)/(maxY-minY)*(h-2*pad); }
+  CLASSES.forEach(c=>{
+    ctx.fillStyle = COLORS[c];
+    SCATTER[c].forEach(p=>{
+      ctx.globalAlpha=0.75;
+      ctx.beginPath();
+      ctx.arc(sx(p[0]), sy(p[1]), 2.6, 0, Math.PI*2);
+      ctx.fill();
+    });
+  });
+  ctx.globalAlpha=1;
+}
+drawScatter();
+
+const legend = document.getElementById("pcaLegend");
+CLASSES.forEach(c=>{
+  const s = document.createElement("span");
+  s.innerHTML = `<span class="sw" style="background:${COLORS[c]}"></span>${c.replace('_',' ')}`;
+  legend.appendChild(s);
+});
+
+// ---------- Confusion matrix (static real data) ----------
+const CM = [[30, 0, 0, 0, 0], [0, 30, 0, 0, 0], [0, 0, 30, 0, 0], [0, 0, 0, 30, 0], [0, 0, 0, 0, 30]];
+const CMLABELS = ["vehicle_exhaust", "biomass_burning", "dust", "industrial", "background"];
+function shortLabel(l){ return l.split('_').map(w=>w[0]).join('').toUpperCase() + "·" + l.split('_')[0].slice(0,3); }
+function renderCM(){
+  const max = Math.max(...CM.flat());
+  let html = "<table class='cm'><tr><th></th>";
+  CMLABELS.forEach(l=> html += `<th>${l.replace('_','<br>')}</th>`);
+  html += "</tr>";
+  CM.forEach((row,i)=>{
+    html += `<tr><td class='rowh'>${CMLABELS[i].replace('_','<br>')}</td>`;
+    row.forEach(v=>{
+      const alpha = 0.12 + 0.7*(v/max);
+      html += `<td style="background:rgba(111,255,176,${alpha})">${v}</td>`;
+    });
+    html += "</tr>";
+  });
+  html += "</table>";
+  document.getElementById("cmHolder").innerHTML = html;
+}
+renderCM();
+
+// ---------- Live simulation loop ----------
+let tick=0;
+function step(){
+  const cls = CLASSES[Math.floor(Math.random()*CLASSES.length)];
+  const pm = noisy(BASE_PM[cls], 0.12);
+  const gas = noisy(BASE_GAS[cls], 0.10);
+  const result = classify(pm, gas);
+
+  document.getElementById("predClass").textContent = result.best.replace('_',' ');
+  document.getElementById("predClass").style.color = COLORS[result.best];
+  const confPct = Math.round(result.conf*100);
+  document.getElementById("confFill").style.width = confPct+"%";
+  document.getElementById("confVal").textContent = confPct+"%";
+  const ok = confPct >= 55;
+  document.getElementById("statusMsg").textContent = ok
+    ? `window #${tick} · classified on-device` : `window #${tick} · low confidence — logged for review`;
+  document.getElementById("statusMsg").style.color = ok ? "#7FA391" : "#FFB74A";
+
+  const topBinIdx = pm.indexOf(Math.max(...pm));
+  document.getElementById("whyBox").innerHTML =
+    `Dominant size bin: <b>${PM_BINS[topBinIdx]}µm</b> &nbsp;·&nbsp; VOC resistance: <b>${gas[0].toFixed(0)}kΩ</b> &nbsp;·&nbsp; IAQ: <b>${gas[1].toFixed(0)}</b>`;
+
+  drawBarChart(pmCanvas, pm, 1400, COLORS[cls], PM_BINS);
+
+  gasHistory.forEach((s,i)=>{ s.push(gas[i]*(i===0?1:i===1?0.45:20)); if(s.length>20) s.shift(); });
+  drawLineChart(gasCanvas, gasHistory, ["#FFB74A","#5F93A6","#FF6B5E"], ["voc","iaq/2","rise×20"]);
+
+  tick++;
+}
+step();
+setInterval(step, 2200);
+window.addEventListener("resize", ()=>{ drawScatter(); });
+</script>
+</body>
+</html>

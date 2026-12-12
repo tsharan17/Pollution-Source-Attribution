@@ -1,0 +1,60 @@
+{
+  "session_id": "20261211_173408_dust_indoor",
+  "cls": "dust",
+  "place": "indoor",
+  "env": "indoor",
+  "distance_m": "1",
+  "detail": "",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-11T17:34:08",
+  "port": "COM4",
+  "board_uptime_min": 1.1,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-11T17:34:08",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-11T17:37:14",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-11T17:43:21",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-11T17:46:21",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-11T17:35:54",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:36:29",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:36:45",
+      "part": "before",
+      "code": "gasdrift",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T17:38:45",
+      "part": "on",
+      "code": "ratio",
+      "level": "!"
+    }
+  ],
+  "end_pc": "2026-12-11T17:46:21",
+  "rows": 757
+}

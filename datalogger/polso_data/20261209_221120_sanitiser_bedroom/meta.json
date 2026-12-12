@@ -1,0 +1,35 @@
+{
+  "session_id": "20261209_221120_sanitiser_bedroom",
+  "cls": "sanitiser",
+  "place": "bedroom",
+  "env": "indoor",
+  "distance_m": "0.5",
+  "detail": "sanitiser",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-09T22:11:20",
+  "port": "COM4",
+  "board_uptime_min": 15.1,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-09T22:11:20",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-09T22:14:26",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-09T22:20:40",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-09T22:23:41",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [],
+  "end_pc": "2026-12-09T22:23:41",
+  "rows": 765
+}

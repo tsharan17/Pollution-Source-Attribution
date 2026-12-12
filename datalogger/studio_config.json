@@ -1,0 +1,13 @@
+{
+  "port": "COM4",
+  "places": [
+    "bedroom",
+    "indoor",
+    "garden",
+    "near_car",
+    "outside",
+    "open_space",
+    "5"
+  ],
+  "who": "ST"
+}

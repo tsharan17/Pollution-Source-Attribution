@@ -1,0 +1,48 @@
+{
+  "session_id": "20261211_155259_dust_indoor",
+  "cls": "dust",
+  "place": "indoor",
+  "env": "indoor",
+  "distance_m": "1",
+  "detail": "broomstick",
+  "ventilation": "",
+  "recorded_by": "ST",
+  "start_pc": "2026-12-11T15:52:59",
+  "port": "COM4",
+  "board_uptime_min": 2.1,
+  "firmware": "PolSo v1.1 D-line",
+  "events": [
+    {
+      "pc_time": "2026-12-11T15:52:59",
+      "event": "session_start"
+    },
+    {
+      "pc_time": "2026-12-11T15:56:04",
+      "event": "source_on"
+    },
+    {
+      "pc_time": "2026-12-11T16:02:08",
+      "event": "source_off"
+    },
+    {
+      "pc_time": "2026-12-11T16:05:08",
+      "event": "session_end"
+    }
+  ],
+  "live_flags": [
+    {
+      "pc_time": "2026-12-11T15:57:31",
+      "part": "on",
+      "code": "ratio",
+      "level": "!"
+    },
+    {
+      "pc_time": "2026-12-11T15:58:07",
+      "part": "on",
+      "code": "notseen",
+      "level": "x"
+    }
+  ],
+  "end_pc": "2026-12-11T16:05:08",
+  "rows": 753
+}
