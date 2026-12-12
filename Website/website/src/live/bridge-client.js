@@ -79,6 +79,28 @@ function shareLaptopLocation() {
 // server-sent events, so no Firebase library is needed. This page only reads.
 const OFFLINE_AFTER_MS = 20_000;
 
+// Firebase never stores null values, so a packet read back from the database is missing every field
+// that was null on the laptop (firmware.version, gps.hdop, observation.sampleId between decisions ...).
+// The telemetry contract requires those keys to be present (null allowed), so put them back as null.
+const NULLABLE_SHAPE = {
+  firmware: ['version', 'status'],
+  health: ['controller', 'pms7003', 'bme688', 'gps', 'packetIntegrity'],
+  pm: ['pm1UgM3', 'pm25UgM3', 'pm10UgM3'],
+  bme688: ['gasResistanceOhm', 'temperatureC', 'relativeHumidityPct', 'pressureHpa', 'heaterCycleStatus', 'calibrationStatus'],
+  gps: ['fixValid', 'fixStatus', 'latitudeDeg', 'longitudeDeg', 'timestamp', 'horizontalAccuracyM', 'hdop', 'satellites'],
+  observation: ['complete', 'sampleId', 'windowStart', 'windowEnd'],
+  attribution: ['category', 'confidence', 'modelVersion'],
+};
+const OPTIONAL_SHAPE = { mq: ['outputMv', 'cleanAirMv', 'ratioToCleanAir', 'status'] };
+export function restoreFirebaseNulls(pkt) {
+  const out = { ...pkt };
+  const fill = (key, fields) => { const o = { ...(out[key] && typeof out[key] === 'object' ? out[key] : {}) }; fields.forEach(f => { if (!(f in o)) o[f] = null; }); out[key] = o; };
+  Object.entries(NULLABLE_SHAPE).forEach(([k, f]) => fill(k, f));
+  Object.entries(OPTIONAL_SHAPE).forEach(([k, f]) => { if (out[k] && typeof out[k] === 'object') fill(k, f); });
+  if (out.observation.complete == null) out.observation.complete = false;
+  return out;
+}
+
 function applyAt(root, path, data, merge) {
   const keys = path.split('/').filter(Boolean);
   if (!keys.length) return merge && root && typeof root === 'object' && data && typeof data === 'object' ? { ...root, ...data } : data;
@@ -131,7 +153,7 @@ async function connectCloud(databaseURL) {
     const ts = Date.parse(pkt.timestamp);
     if (Number.isFinite(ts) && Date.now() - ts < OFFLINE_AFTER_MS) lastPacketAt = Date.now();
     lastPacketTs = pkt.timestamp;
-    push(JSON.stringify(pkt));
+    push(JSON.stringify(restoreFirebaseNulls(pkt)));
   };
   const publishStatus = () => {
     if (offline) {
