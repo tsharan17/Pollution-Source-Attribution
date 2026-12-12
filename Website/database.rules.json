@@ -4,7 +4,7 @@
     ".write": false,
     "live": {
       ".read": true,
-      ".write": "auth != null && auth.uid === 'PASTE_BRIDGE_UID_HERE'"
+      ".write": "auth != null && auth.token.email === 'bridge@polso.local'"
     }
   }
 }
