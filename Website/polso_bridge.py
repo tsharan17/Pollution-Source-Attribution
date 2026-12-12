@@ -244,6 +244,7 @@ class Translator:
         self.boot_id = None
         self.seq = 0
         self.prev_ms = None
+        self.last_decision_t = None
         self.since = []                       # D rows since the last decision
         self.window = collections.deque(maxlen=60)
         self.phase = "starting"
@@ -251,7 +252,8 @@ class Translator:
         self.last_packet_at = 0.0
         self.last_d_at = 0.0
         self.n_decisions = 0
-        self.decision_s = 30          # updated from the board's "a decision every N s" line
+        self.decision_s = 5           # v1.2.1 default; the board's "a decision every N s" line or the gap between decisions corrects it
+        self.last_decision_t = None   # board seconds of the previous decision, to measure the interval
         self.mq_clean_mv = None       # from ">> baseline learned (MQ clean N mV)"
         self.new_boot("bridge start")
 
@@ -332,6 +334,11 @@ class Translator:
     # ---- decisions --------------------------------------------------------------------
     def on_decision(self, m, line, now):
         t_s, label, pct = int(m.group(1)), m.group(2), m.group(3)
+        # The "a decision every N s" line is printed only once (when the baseline ends); a bridge started
+        # later never sees it, so measure the interval from consecutive decisions on the board clock.
+        if self.last_decision_t is not None and 0 < t_s - self.last_decision_t <= 120:
+            self.decision_s = t_s - self.last_decision_t
+        self.last_decision_t = t_s
         cat = CATEGORY.get(label)
         if cat is None:
             return
