@@ -293,11 +293,15 @@ def cpcb_nearby(key, lat, lon, radius_km=50, max_stations=15):
                 "stations": [], "note": "CPCB covers India only", "fetchedAt": round(time.time(), 3)}
     base = f"{CPCB_URL}?api-key={urllib.parse.quote(key)}&format=json&filters%5Bstate%5D={urllib.parse.quote(state)}"
     def get(url):                     # data.gov.in is slow and sometimes drops a request: long timeout, one retry
-        for attempt in (1, 2):
+        for attempt in (1, 2, 3, 4):
             try:
                 return _http("GET", url, timeout=45) or {}
+            except urllib.error.HTTPError as e:   # 429: the shared sample key is rate-limited, back off
+                if e.code != 429 or attempt == 4:
+                    raise
+                time.sleep(1.5 * attempt)
             except Exception:
-                if attempt == 2:
+                if attempt >= 2:
                     raise
     first = get(f"{base}&limit=1000&offset=0")
     recs = first.get("records", [])

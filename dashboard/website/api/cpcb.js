@@ -19,18 +19,26 @@ async function stateOf(lat, lon) {
   return st;
 }
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function getJson(u) {                              // retries "429 too many requests" with a back-off
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(u, { headers: { 'User-Agent': UA } });
+    if (r.ok) return r.json();
+    if (r.status !== 429 || attempt >= 3) throw new Error(`data.gov.in HTTP ${r.status}`);
+    await sleep(1500 * (attempt + 1));
+  }
+}
+
 async function pageAll(key, state) {
   const url = (limit, offset) => `${BASE}?api-key=${encodeURIComponent(key)}&format=json&limit=${limit}&offset=${offset}&filters%5Bstate%5D=${encodeURIComponent(state)}`;
   const want = 1000;
-  const first = await fetch(url(want, 0), { headers: { 'User-Agent': UA } });
-  if (!first.ok) throw new Error(`data.gov.in HTTP ${first.status}`);
-  const j = await first.json();
+  const j = await getJson(url(want, 0));
   let recs = j.records || [];
   const total = Number(j.total) || recs.length, step = Math.max(1, Number(j.limit) || recs.length || 10);
   const offsets = [];
   for (let o = recs.length; o < Math.min(total, 1500); o += step) offsets.push(o);
-  for (let i = 0; i < offsets.length; i += 8) {           // at most 8 requests at a time
-    const pages = await Promise.all(offsets.slice(i, i + 8).map(o => fetch(url(step, o), { headers: { 'User-Agent': UA } }).then(r => r.ok ? r.json() : { records: [] }).catch(() => ({ records: [] }))));
+  for (let i = 0; i < offsets.length; i += 3) {           // gentle: 3 requests at a time (the sample key is rate-limited)
+    const pages = await Promise.all(offsets.slice(i, i + 3).map(o => getJson(url(step, o)).catch(() => ({ records: [] }))));
     pages.forEach(p => { recs = recs.concat(p.records || []); });
   }
   return recs;
@@ -62,9 +70,9 @@ module.exports = async (req, res) => {
     const state = await stateOf(lat, lon);
     if (!state) return send(res, 200, { source: 'CPCB (data.gov.in)', kind: 'measured', center: [lat, lon], radiusKm: 50, stations: [], note: 'CPCB covers India only', fetchedAt: Date.now() / 1000 }, 3600);
     const stations = group(await pageAll(key, state), lat, lon);
-    send(res, 200, { source: 'CPCB (data.gov.in)', kind: 'measured', state, center: [lat, lon], radiusKm: 50, stations, fetchedAt: Date.now() / 1000 }, 900);
+    send(res, 200, { source: 'CPCB (data.gov.in)', kind: 'measured', state, center: [lat, lon], radiusKm: 50, stations, fetchedAt: Date.now() / 1000 }, 1800, 86400);
   } catch (e) {
-    send(res, 502, { error: `CPCB request failed (${e.message})`, stations: [] }, 60);
+    send(res, 502, { error: `CPCB request failed (${e.message})`, stations: [] });
   }
 };
 module.exports._test = { group };

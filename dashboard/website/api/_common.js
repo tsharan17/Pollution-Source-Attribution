@@ -9,11 +9,11 @@ function readLatLon(req) {
   return [Math.round(lat * 100) / 100, Math.round(lon * 100) / 100];
 }
 
-function send(res, code, obj, cacheS) {
+function send(res, code, obj, cacheS, staleS) {
   res.statusCode = code;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   // cached at Vercel's edge per (rounded) lat/lon, so many phones cost one upstream call
-  res.setHeader('Cache-Control', cacheS ? `public, s-maxage=${cacheS}, stale-while-revalidate=${cacheS}` : 'no-store');
+  res.setHeader('Cache-Control', cacheS ? `public, s-maxage=${cacheS}, stale-while-revalidate=${staleS || cacheS}` : 'no-store');
   res.end(JSON.stringify(obj));
 }
 
