@@ -59,7 +59,8 @@ RE_BASE = re.compile(r">>\s+BASELINE\s+(\d+)/(\d+)")
 RE_BOOT = re.compile(r">>\s+PolSo\s+(v[\d.]+)")
 RE_EVERY = re.compile(r"a decision every (\d+) s")           # v1.2: 30 s, v1.2.1: 5 s
 RE_MQCLEAN = re.compile(r"MQ clean (\d+) mV")
-HEARTBEAT_S = 15.0
+HEARTBEAT_S = 1.0          # live sensor refresh (PM / BME688 / MQ); --update-s changes it
+HEARTBEAT_ROWS = 3         # a refresh averages the last 3 s of rows (PMS7003 sends 1 frame/s)
 
 
 def utc_iso(t=None):
@@ -363,8 +364,8 @@ class Translator:
     # ---- packet builder -----------------------------------------------------------------
     def emit(self, now, attr, complete, sample_id=None, info=None):
         # a decision describes the board's last 60 s window, so its sample uses those 60 s of rows;
-        # in-between heartbeats show the last 15 s
-        rows = list(self.window) if complete else list(self.window)[-15:]
+        # in-between refreshes show the last few seconds
+        rows = list(self.window) if complete else list(self.window)[-HEARTBEAT_ROWS:]
         if not rows:
             return
         last = rows[-1]
@@ -626,6 +627,8 @@ def main():
     ap.add_argument("--http-port", type=int, default=8768, help="website port (default 8768)")
     ap.add_argument("--lat", type=float, help="fixed site latitude (optional; this node has no GPS)")
     ap.add_argument("--lon", type=float, help="fixed site longitude (optional)")
+    ap.add_argument("--update-s", type=float, default=1.0,
+                    help="seconds between live sensor refreshes on the dashboard (default 1; the source label still changes every 5 s)")
     ap.add_argument("--no-location", action="store_true",
                     help="do not use the laptop's location (Windows Location Services / browser)")
     ap.add_argument("--device-id", default="POLSO-NUCLEO-G474RE")
@@ -636,6 +639,8 @@ def main():
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--list-ports", action="store_true")
     a = ap.parse_args()
+    global HEARTBEAT_S
+    HEARTBEAT_S = max(0.5, a.update_s)
 
     if a.list_ports:
         try:

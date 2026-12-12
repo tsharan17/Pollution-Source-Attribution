@@ -75,7 +75,7 @@ export function acceptTelemetry(packet, transportName = 'external adapter') {
   state.errors = [];
   if (packet.mq && typeof packet.mq.outputMv === 'number') {
     state.mqHistory.push({ t: packet.timestamp, mv: packet.mq.outputMv, ratio: packet.mq.ratioToCleanAir ?? null, phase: packet.mq.phase ?? null });
-    state.mqHistory = state.mqHistory.slice(-240);
+    state.mqHistory = state.mqHistory.slice(-600);
   }
   if (packet.health.controller === 'fault' || packet.health.pms7003 === 'fault' || packet.health.bme688 === 'fault' || packet.health.gps === 'fault' || packet.health.packetIntegrity === 'fault') {
     state.faultHistory.unshift({ at: packet.timestamp, deviceId: packet.deviceId, health: copy(packet.health), evidence: packet.provenance });

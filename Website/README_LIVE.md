@@ -84,3 +84,8 @@ Turn it off with `--no-location`; type a fixed site with `--lat 17.385 --lon 78.
 cd website && node --test tests/live-store.test.mjs tests/live-bridge.test.mjs     (15 tests)
 python tests_bridge.py                                                              (9 tests)
 ```
+
+
+## Update rate
+
+The live readings (PM1/2.5/10, BME688, MQ) refresh **every 1 s**. The source label and confidence still change every 5 s, because each decision is made from a 60 s window. Change the refresh with `--update-s N` (for example `EXTRA=--update-s 2` in the launcher).
