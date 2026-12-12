@@ -62,6 +62,7 @@ RE_BOOT = re.compile(r">>\s+PolSo\s+(v[\d.]+)")
 RE_EVERY = re.compile(r"a decision every (\d+) s")           # v1.2: 30 s, v1.2.1: 5 s
 RE_MQCLEAN = re.compile(r"MQ clean (\d+) mV")
 HEARTBEAT_S = 1.0          # live sensor refresh (PM / BME688 / MQ); --update-s changes it
+DEFAULT_SITE_URL = "https://pollution-source-attribution-websit.vercel.app"  # the permanent dashboard link (override: siteURL in cloud_config.json)
 HEARTBEAT_ROWS = 3         # a refresh averages the last 3 s of rows (PMS7003 sends 1 frame/s)
 
 
@@ -669,6 +670,8 @@ def main():
     ap.add_argument("--loop", action="store_true", help="repeat the replay")
     ap.add_argument("--log-dir", default=os.path.join(HERE, "bridge_logs"), help="where the raw board text is saved")
     ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--open-local", action="store_true",
+                    help="open the local page (127.0.0.1) instead of the Vercel link from cloud_config.json (siteURL)")
     ap.add_argument("--list-ports", action="store_true")
     a = ap.parse_args()
     global HEARTBEAT_S
@@ -731,8 +734,13 @@ def main():
     print("[bridge] cloud: " + ("uploading live data to Firebase (phones: your Vercel link)" if cloud_on else
           "off - a replay is not uploaded (add --cloud-replay to test)" if (cloud_cfg and a.replay) else "off (no cloud_config.json)" if not cloud_cfg else "off (--no-cloud)"), flush=True)
     print("[bridge] press Ctrl+C to stop", flush=True)
+    site_url = str((cloud_cfg or {}).get("siteURL") or DEFAULT_SITE_URL).strip().rstrip("/")
+    open_url = url
+    if cloud_on and site_url and not a.open_local:
+        open_url = site_url + "/live/dashboard"
+        print(f"[bridge] opening your Vercel link: {open_url}", flush=True)
     if not a.no_browser:
-        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+        threading.Timer(1.0, lambda: webbrowser.open(open_url)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

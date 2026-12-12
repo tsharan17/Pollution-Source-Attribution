@@ -2,6 +2,7 @@
   "_help": "Copy this file to cloud_config.json (same folder as polso_bridge.py) and fill it in. See CLOUD_SETUP.md. Never commit cloud_config.json: it holds a password and keys.",
   "databaseURL": "https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
   "apiKey": "YOUR FIREBASE WEB API KEY",
+  "siteURL": "https://pollution-source-attribution-websit.vercel.app",
   "email": "bridge@polso.local",
   "password": "A LONG RANDOM PASSWORD",
   "openaqApiKey": "YOUR OPENAQ KEY (optional, for the local map)",
