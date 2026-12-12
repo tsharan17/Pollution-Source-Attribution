@@ -89,3 +89,10 @@ python tests_bridge.py                                                          
 ## Update rate
 
 The live readings (PM1/2.5/10, BME688, MQ) refresh **every 1 s**. The source label and confidence still change every 5 s, because each decision is made from a 60 s window. Change the refresh with `--update-s N` (for example `EXTRA=--update-s 2` in the launcher).
+
+
+## View on your phone (Vercel + Firebase)
+
+See **CLOUD_SETUP.md**. With a `cloud_config.json` next to the bridge, every packet is also copied to Firebase, and the dashboard hosted on Vercel shows it on any phone at a fixed link (read-only). The Geographic Map also shows the surrounding outdoor air: an Open-Meteo model estimate (no key) and measured OpenAQ and CPCB stations (keys stay on the server).
+
+Tests: `python tests_bridge.py`, `python tests_cloud.py`, `node --test website/tests/*.mjs`.

@@ -2,6 +2,7 @@
 // With the plain preview server there is no /api/bridge, so nothing happens and the page stays "NOT CONNECTED".
 import { createSerialGatewayTelemetryAdapter } from './adapters.js';
 import { setPositionRequired, setBridgeStatus, setLocationInfo } from './store.js';
+import { CLOUD } from './cloud-config.js';
 
 function pill() {
   const el = document.createElement('div');
@@ -18,7 +19,7 @@ export async function connectBridge() {
     const r = await fetch('/api/bridge', { cache: 'no-store' });
     if (r.ok && (r.headers.get('content-type') || '').includes('json')) info = await r.json();
   } catch { /* no bridge: normal preview server */ }
-  if (!info || info.bridge !== 'polso_bridge') return null;
+  if (!info || info.bridge !== 'polso_bridge') return CLOUD.databaseURL ? connectCloud(CLOUD.databaseURL) : null;
 
   setPositionRequired(!info.positionOptional);
   const adapter = createSerialGatewayTelemetryAdapter();
@@ -70,4 +71,95 @@ function shareLaptopLocation() {
     post({ error: err.code === 1 ? 'blocked in the browser (click the location icon in the address bar to allow)' : err.code === 2 ? 'browser could not find a position' : 'browser location timed out' });
     setTimeout(poll, 500);
   }, { enableHighAccuracy: true, maximumAge: 60_000, timeout: 30_000 });
+}
+
+// ---- cloud mode (the hosted dashboard, e.g. on a phone) --------------------------------------------
+// The laptop bridge copies every packet to Firebase (/live/latest about once a second, /live/status,
+// /live/samples/<time>_<id> for each 60 s decision sample). Firebase's REST API can stream a path as
+// server-sent events, so no Firebase library is needed. This page only reads.
+const OFFLINE_AFTER_MS = 20_000;
+
+function applyAt(root, path, data, merge) {
+  const keys = path.split('/').filter(Boolean);
+  if (!keys.length) return merge && root && typeof root === 'object' && data && typeof data === 'object' ? { ...root, ...data } : data;
+  const out = root && typeof root === 'object' ? { ...root } : {};
+  let node = out;
+  keys.slice(0, -1).forEach(k => { node[k] = node[k] && typeof node[k] === 'object' ? { ...node[k] } : {}; node = node[k]; });
+  const last = keys.at(-1);
+  if (merge && node[last] && typeof node[last] === 'object' && data && typeof data === 'object') node[last] = { ...node[last], ...data };
+  else if (data === null) delete node[last];
+  else node[last] = data;
+  return out;
+}
+
+function streamPath(url, onValue, onState) {
+  let value = null, es = null, retry = null;
+  const open = () => {
+    es = new EventSource(url);
+    const handle = merge => ev => { try { const m = JSON.parse(ev.data); value = applyAt(value, m.path || '/', m.data, merge); onValue(value); } catch { /* ignore */ } };
+    es.addEventListener('put', handle(false));
+    es.addEventListener('patch', handle(true));
+    es.addEventListener('cancel', () => onState('denied'));
+    es.onopen = () => onState('open');
+    es.onerror = () => { onState('error'); if (es.readyState === EventSource.CLOSED) { es.close(); clearTimeout(retry); retry = setTimeout(open, 5000); } };
+  };
+  open();
+  return () => { clearTimeout(retry); es?.close(); };
+}
+
+async function connectCloud(databaseURL) {
+  const db = databaseURL.replace(/\/+$/, '');
+  setPositionRequired(false);
+  const adapter = createSerialGatewayTelemetryAdapter();
+  const el = pill();
+  const show = (text, bad = false) => {
+    el.textContent = `CLOUD · ${text}`;
+    el.style.borderColor = bad ? 'rgba(255,170,90,.7)' : 'rgba(120,200,180,.45)';
+    el.style.color = bad ? '#ffd9b0' : '#cfe';
+  };
+  show('connecting…');
+  let push = () => {};
+  adapter.bind({ subscribe(cb) { push = cb; return () => {}; } });
+
+  // packets reach the store in order: never send an older sequence of the same boot twice
+  const lastSeq = new Map();
+  let lastPacketAt = 0, lastPacketTs = null, status = null, offline = false;
+  const feed = pkt => {
+    if (!pkt || typeof pkt !== 'object' || !pkt.bootId) return;
+    if ((lastSeq.get(pkt.bootId) ?? -1) >= pkt.sequence) return;
+    lastSeq.set(pkt.bootId, pkt.sequence);
+    const ts = Date.parse(pkt.timestamp);
+    if (Number.isFinite(ts) && Date.now() - ts < OFFLINE_AFTER_MS) lastPacketAt = Date.now();
+    lastPacketTs = pkt.timestamp;
+    push(JSON.stringify(pkt));
+  };
+  const publishStatus = () => {
+    if (offline) {
+      const when = lastPacketTs ? new Date(lastPacketTs).toLocaleString() : 'never';
+      setBridgeStatus({ state: 'offline', text: `The PolSo node is not sending data right now (last data: ${when}). The laptop bridge or its internet may be off.`, cloud: true, replay: false, port: 'cloud', speed: 1 });
+    } else if (status) setBridgeStatus({ ...status, cloud: true, replay: false, port: 'cloud', speed: 1 });
+  };
+
+  try {
+    const r = await fetch(`${db}/live/samples.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=300`, { cache: 'no-store' });
+    const obj = r.ok ? await r.json() : null;
+    if (obj && typeof obj === 'object') Object.keys(obj).sort().forEach(k => feed(obj[k]));
+  } catch { /* history is optional */ }
+
+  const stopLatest = streamPath(`${db}/live/latest.json`, feed, st => {
+    if (st === 'denied') show('reading is not allowed (check the database rules)', true);
+    else if (st === 'error') show('connection lost · retrying…', true);
+  });
+  const stopStatus = streamPath(`${db}/live/status.json`, s => { status = s; publishStatus(); }, () => {});
+  const tick = () => {
+    const wasOffline = offline;
+    offline = !lastPacketAt || Date.now() - lastPacketAt > OFFLINE_AFTER_MS;
+    if (offline) show(lastPacketTs ? `node offline · last data ${new Date(lastPacketTs).toLocaleTimeString()}` : 'waiting for the PolSo node…', true);
+    else show(status?.state === 'running' ? 'live from the PolSo node' : `live · ${status?.state || 'connected'}`);
+    if (offline !== wasOffline) publishStatus();
+  };
+  tick(); const timer = setInterval(tick, 2000);
+  const info = { bridge: 'cloud', databaseURL: db, replay: false };
+  window.polsoBridge = { info, stop() { stopLatest(); stopStatus(); clearInterval(timer); } };
+  return info;
 }

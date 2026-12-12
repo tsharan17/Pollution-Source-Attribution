@@ -1,4 +1,5 @@
 import { getLiveState, selectObservation, subscribeLive, POSITION_SOURCE } from '../../live/store.js';
+import { mountOutdoorAir } from './outdoor-air.js';
 
 let leafletLoad;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -22,7 +23,7 @@ function loadLeaflet() {
 
 export function mountLiveMap(root) {
   if (!root) return { update() {}, destroy() {} };
-  let disposed = false, map = null, deviceMarker = null, accuracyCircle = null, routeLine = null, library = null, filterMs = 86_400_000, autoCentered = false;
+  let disposed = false, outdoor = null, map = null, deviceMarker = null, accuracyCircle = null, routeLine = null, library = null, filterMs = 86_400_000, autoCentered = false;
   const sampleMarkers = new Map();
   const layers = { device: true, samples: true, route: true };
   const statusEl = root.querySelector('[data-live-map-status]');
@@ -59,7 +60,7 @@ export function mountLiveMap(root) {
         accuracyCircle.setLatLng(point).setRadius(acc);
         if (layers.device) accuracyCircle.addTo(map); else map.removeLayer(accuracyCircle);
       } else if (accuracyCircle) map.removeLayer(accuracyCircle);
-      if (!deviceMarker) deviceMarker = L.circleMarker(point, options).addTo(map);
+      if (!deviceMarker) deviceMarker = L.circleMarker(point, { ...options, bubblingMouseEvents: false }).addTo(map);
       else deviceMarker.setLatLng(point).setStyle(options);
       const freshness = state.freshness === 'STALE DATA' ? ' · STALE PACKET' : '';
       deviceMarker.bindPopup(`<b>PolSo node (on this laptop)</b><br>${escape(state.connectionStatus)}${freshness}<br>${escape(POSITION_SOURCE[state.currentPosition.source] || 'Position')}<br>Position time: ${time(state.currentPosition.timestamp)}<br>Accuracy: ${state.currentPosition.accuracyM == null ? 'not reported' : `±${number(state.currentPosition.accuracyM, 0)} m (circle)`}<br><small>Where the node is · not an emitter location</small>`);
@@ -71,7 +72,7 @@ export function mountLiveMap(root) {
     for (const item of visibleObservations) {
       let marker = sampleMarkers.get(item.id);
       if (!marker) {
-        marker = L.circleMarker([item.gps.latitudeDeg, item.gps.longitudeDeg], { radius: 6, color: '#b59aff', weight: 2, fillColor: item.provenance === 'TEST_FIXTURE' ? '#7b5dd1' : '#5c9eea', fillOpacity: .9 }).bindPopup(`<b>${escape(item.id)}</b><br>${item.provenance === 'TEST_FIXTURE' ? 'TEST FIXTURE' : 'LIVE MEASURED'}<br>${time(item.timestamp)}<br>PM2.5: ${number(item.pm.pm25UgM3, 1)} µg/m³<br><small>Sample point, not emitter position</small>`);
+        marker = L.circleMarker([item.gps.latitudeDeg, item.gps.longitudeDeg], { radius: 6, color: '#b59aff', weight: 2, bubblingMouseEvents: false, fillColor: item.provenance === 'TEST_FIXTURE' ? '#7b5dd1' : '#5c9eea', fillOpacity: .9 }).bindPopup(`<b>${escape(item.id)}</b><br>${item.provenance === 'TEST_FIXTURE' ? 'TEST FIXTURE' : 'LIVE MEASURED'}<br>${time(item.timestamp)}<br>PM2.5: ${number(item.pm.pm25UgM3, 1)} µg/m³<br><small>Sample point, not emitter position</small>`);
         marker.on('click', () => selectObservation(item.id));
         sampleMarkers.set(item.id, marker);
       } else marker.setLatLng([item.gps.latitudeDeg, item.gps.longitudeDeg]);
@@ -102,6 +103,7 @@ export function mountLiveMap(root) {
     else statusEl.textContent = `${state.gpsStatus} · position from ${time(state.currentPosition?.timestamp)} · ${visibleObservations.length} samples (a stationary laptop puts them on one spot).`;
     if (deviceMarker && state.currentPosition) deviceMarker.setStyle({ opacity: layers.device ? 1 : 0, fillOpacity: layers.device ? .9 : 0 });
     renderSelected(state);
+    outdoor?.update();
   };
 
   const ensureMap = () => loadLeaflet().then(L => {
@@ -111,8 +113,15 @@ export function mountLiveMap(root) {
     const tileUrl = window.POLSO_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     L.tileLayer(tileUrl, { minZoom: 2, maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' }).addTo(map);
     L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+    map.zoomControl.setPosition('topright');
     map.on('tileerror', () => { if (!disposed) statusEl.textContent = 'Basemap tiles are temporarily unavailable. Attribution remains visible; telemetry state is unchanged.'; });
     requestAnimationFrame(() => { if (!disposed && map) map.invalidateSize(); });
+    outdoor = mountOutdoorAir({ map, L, root, statusText: t => { statusEl.textContent = t; }, getReference: () => {
+      const st = getLiveState(), pos = st.currentPosition, c = map.getCenter();
+      const usable = map.getZoom() >= 6;
+      return { point: pos ? [pos.latitudeDeg, pos.longitudeDeg] : usable ? [c.lat, c.lng] : null, fromDevice: Boolean(pos),
+        label: pos ? 'POLSO NODE POSITION' : 'MAP CENTRE (NO NODE POSITION) · ZOOM IN TO CHOOSE', nodePm25: st.latest?.pm?.pm25UgM3 ?? null };
+    } });
     updateMap(getLiveState());
   }).catch(error => {
     if (!disposed) statusEl.textContent = `${error.message} · no coordinates or readings were fabricated.`;
@@ -132,6 +141,6 @@ export function mountLiveMap(root) {
   ensureMap();
   return {
     update: updateMap,
-    destroy() { disposed = true; unsubscribe(); timeSelect?.removeEventListener('change', onTime); root.removeEventListener('change', onLayer); root.removeEventListener('click', onClick); if (map) map.remove(); map = null; }
+    destroy() { disposed = true; outdoor?.destroy(); unsubscribe(); timeSelect?.removeEventListener('change', onTime); root.removeEventListener('change', onLayer); root.removeEventListener('click', onClick); if (map) map.remove(); map = null; }
   };
 }

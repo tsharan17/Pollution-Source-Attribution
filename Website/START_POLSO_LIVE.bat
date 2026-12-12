@@ -27,6 +27,7 @@ echo  --------------------
 echo  Board port : %PORT%
 echo  CLOSE PuTTY and PolSo Studio first - only one program can use the port.
 echo  The board needs ~3 min warm-up + ~3 min clean-air baseline after power-up.
+if exist cloud_config.json (echo  Cloud     : ON - phones can follow on your Vercel link) else (echo  Cloud     : off - see CLOUD_SETUP.md to view on your phone)
 echo.
 
 set EXTRA=

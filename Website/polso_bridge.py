@@ -30,7 +30,9 @@ import threading
 import time
 import webbrowser
 from http.server import ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
+
+import polso_cloud
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "website")
@@ -531,8 +533,30 @@ def load_site_handler():
     return mod.WebsiteHandler
 
 
-def make_handler(hub, info, locator):
+def make_handler(hub, info, locator, cloud_cfg=None):
     Base = load_site_handler()
+    outdoor_cache = {}                  # (kind, lat, lon) -> (time, result)
+    outdoor_ttl = {"openaq": 600, "cpcb": 900}
+
+    def outdoor(kind, qs):
+        """Same answers as the Vercel functions website/api/openaq.js and cpcb.js."""
+        key = (cloud_cfg or {}).get("openaqApiKey" if kind == "openaq" else "dataGovInApiKey")
+        if not key:
+            return 503, {"error": f"no {'OpenAQ' if kind == 'openaq' else 'data.gov.in'} key in cloud_config.json", "stations": []}
+        try:
+            lat, lon = round(float(qs["lat"][0]), 2), round(float(qs["lon"][0]), 2)
+        except (KeyError, ValueError):
+            return 400, {"error": "lat and lon are required", "stations": []}
+        ck = (kind, lat, lon)
+        hit = outdoor_cache.get(ck)
+        if hit and time.time() - hit[0] < outdoor_ttl[kind]:
+            return 200, hit[1]
+        try:
+            res = polso_cloud.openaq_nearby(key, lat, lon) if kind == "openaq" else polso_cloud.cpcb_nearby(key, lat, lon)
+        except Exception as e:
+            return 502, {"error": f"{kind} request failed: {type(e).__name__}", "stations": []}
+        outdoor_cache[ck] = (time.time(), res)
+        return 200, res
 
     class Handler(Base):
         def do_GET(self):
@@ -550,6 +574,9 @@ def make_handler(hub, info, locator):
                 return self.stream()
             if path == "/api/position":
                 return self.send_json(locator.info())
+            if path in ("/api/openaq", "/api/cpcb"):
+                code, obj = outdoor(path[5:], parse_qs(urlsplit(self.path).query))
+                return self.send_json(obj, code)
             return super().do_GET()
 
         def send_json(self, obj, code=200):
@@ -629,6 +656,11 @@ def main():
     ap.add_argument("--lon", type=float, help="fixed site longitude (optional)")
     ap.add_argument("--update-s", type=float, default=1.0,
                     help="seconds between live sensor refreshes on the dashboard (default 1; the source label still changes every 5 s)")
+    ap.add_argument("--cloud-config", default=os.path.join(HERE, "cloud_config.json"),
+                    help="Firebase + outdoor-air keys (default: cloud_config.json next to this script)")
+    ap.add_argument("--no-cloud", action="store_true", help="do not upload to Firebase even if cloud_config.json exists")
+    ap.add_argument("--cloud-replay", action="store_true", help="also upload a --replay (for testing the cloud link; labelled TEST FIXTURE)")
+    ap.add_argument("--cloud-check", action="store_true", help="test the Firebase sign-in and rules, print the bridge uid, then exit")
     ap.add_argument("--no-location", action="store_true",
                     help="do not use the laptop's location (Windows Location Services / browser)")
     ap.add_argument("--device-id", default="POLSO-NUCLEO-G474RE")
@@ -641,6 +673,17 @@ def main():
     a = ap.parse_args()
     global HEARTBEAT_S
     HEARTBEAT_S = max(0.5, a.update_s)
+
+    cloud_cfg = polso_cloud.load_config(a.cloud_config)
+    if a.cloud_check:
+        if not cloud_cfg:
+            sys.exit(f"no cloud config at {a.cloud_config} (copy cloud_config.example.json)")
+        try:
+            uid = polso_cloud.check_cloud(cloud_cfg)
+        except Exception as e:
+            sys.exit(f"[cloud] check failed: {e}")
+        print(f"[cloud] bridge uid = {uid}  (database.rules.json must allow writes for this uid)")
+        return
 
     if a.list_ports:
         try:
@@ -674,12 +717,19 @@ def main():
         print(f"[bridge] saving the board's raw text to {log_path}", flush=True)
         SerialReader(a.port, tr, hub, log_path).start()
 
-    srv = Server(("127.0.0.1", a.http_port), make_handler(hub, info, locator))
+    info["decisionEveryS"] = 5
+    cloud_on = bool(cloud_cfg and cloud_cfg.get("databaseURL") and not a.no_cloud and (not a.replay or a.cloud_replay))
+    if cloud_on:
+        polso_cloud.CloudUploader(cloud_cfg, hub, {k: info[k] for k in ("mode", "port", "replay", "location", "positionOptional", "decisionEveryS")},
+                                  log=lambda m: print(m, flush=True)).start()
+    srv = Server(("127.0.0.1", a.http_port), make_handler(hub, info, locator, cloud_cfg))
     url = f"http://127.0.0.1:{a.http_port}/live/dashboard"
     print(f"[bridge] website + live feed at {url}", flush=True)
     print("[bridge] position: " + (f"fixed site {site[0]}, {site[1]} (not GPS)" if site else
           "laptop location (Windows Location Services, else the browser asks once) - not GPS" if locator.use_laptop else
           "none - samples are listed and charted, not placed on the map"), flush=True)
+    print("[bridge] cloud: " + ("uploading live data to Firebase (phones: your Vercel link)" if cloud_on else
+          "off - a replay is not uploaded (add --cloud-replay to test)" if (cloud_cfg and a.replay) else "off (no cloud_config.json)" if not cloud_cfg else "off (--no-cloud)"), flush=True)
     print("[bridge] press Ctrl+C to stop", flush=True)
     if not a.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
