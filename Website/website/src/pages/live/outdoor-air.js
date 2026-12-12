@@ -52,9 +52,9 @@ function stationPopup(st, kind) {
 
 export function mountOutdoorAir({ map, L, root, getReference, statusText }) {
   const panel = root.querySelector('[data-outdoor-air]');
-  const on = { model: false, openaq: true, cpcb: true };
+  const on = { model: true, outdoor: true, openaq: true, cpcb: true };
   root.querySelectorAll('[data-map-layer="model"],[data-map-layer="openaq"],[data-map-layer="cpcb"]').forEach(i => { on[i.dataset.mapLayer] = i.checked; });
-  const groups = { model: L.layerGroup(), openaq: L.layerGroup(), cpcb: L.layerGroup() };
+  const groups = { model: L.layerGroup(), outdoor: L.layerGroup(), openaq: L.layerGroup(), cpcb: L.layerGroup() };
   Object.entries(groups).forEach(([k, g]) => { if (on[k]) g.addTo(map); });
   const data = { point: null, pointAt: 0, pointRef: null, openaq: null, cpcb: null, stationRef: null, stationAt: 0, errors: {} };
   let disposed = false, gridTimer = null, gridKey = '', fitted = false;
@@ -66,18 +66,32 @@ export function mountOutdoorAir({ map, L, root, getReference, statusText }) {
     const all = [...(data.openaq?.stations || []).map(s => ({ ...s, net: 'OpenAQ' })), ...(data.cpcb?.stations || []).map(s => ({ ...s, net: 'CPCB' }))].sort((a, b) => a.distanceKm - b.distanceKm);
     const nearestPm = (data.openaq?.stations || []).find(s => pmOf(s) != null);
     const band = pm25Band(cur?.pm2_5);
-    const netNote = (kind, label) => data.errors[kind] ? `<li class="muted">${label}: ${esc(data.errors[kind])}</li>` : data[kind] ? `<li>${label}: ${data[kind].stations.length} station${data[kind].stations.length === 1 ? '' : 's'} within ${data[kind].radiusKm} km</li>` : `<li class="muted">${label}: loading…</li>`;
+    const notSetUp = kind => /not set up|missing|not available on this server|no .* key/i.test(data.errors[kind] || '');
+    // a station network without an API key simply is not offered (no checkbox, no error line)
+    ['openaq', 'cpcb'].forEach(k => { const i = root.querySelector(`[data-map-layer="${k}"]`); const l = i?.closest('label'); if (l) l.style.display = notSetUp(k) ? 'none' : ''; });
+    const netNote = (kind, label) => notSetUp(kind) ? '' : data.errors[kind] ? `<li class="muted">${label}: ${esc(data.errors[kind])}</li>` : data[kind] ? `<li>${label}: ${data[kind].stations.length} station${data[kind].stations.length === 1 ? '' : 's'} within ${data[kind].radiusKm} km</li>` : `<li class="muted">${label}: loading…</li>`;
     panel.innerHTML = `<div class="panel-head"><div><div class="panel-title">Surrounding outdoor air</div><div class="panel-sub">${ref ? `OUTDOOR · AROUND ${fmt(ref[0], 3)}°, ${fmt(ref[1], 3)}° · ${esc(getReference().label)}` : 'WAITING FOR A POSITION OR MAP VIEW'}</div></div>${band ? `<span class="outdoor-band" style="--band:${band[1]}">Outdoor model: ${band[2]}</span>` : ''}</div>
 <div class="outdoor-compare">
  <div><span>PolSo node PM2.5</span><b>${fmt(node, 1)}<small> µg/m³</small></b><em>measured here · ${node == null ? 'no packet' : 'live'}</em></div>
  <div><span>Outdoor model PM2.5</span><b>${fmt(cur?.pm2_5, 1)}<small> µg/m³</small></b><em>Open-Meteo / CAMS · ${cur?.time ? `model hour ${esc(cur.time.replace('T', ' '))}` : data.errors.model ? 'unavailable' : 'loading'}</em></div>
- <div><span>Nearest station PM2.5</span><b>${fmt(nearestPm ? pmOf(nearestPm) : null, 1)}<small> µg/m³</small></b><em>${nearestPm ? `${esc(nearestPm.name)} · ${fmt(nearestPm.distanceKm, 1)} km · ${ago(nearestPm.updated)}` : 'OpenAQ · none found'}</em></div>
+ ${notSetUp('openaq') ? '' : `<div><span>Nearest station PM2.5</span><b>${fmt(nearestPm ? pmOf(nearestPm) : null, 1)}<small> µg/m³</small></b><em>${nearestPm ? `${esc(nearestPm.name)} · ${fmt(nearestPm.distanceKm, 1)} km · ${ago(nearestPm.updated)}` : 'OpenAQ · none found'}</em></div>`}
 </div>
 ${cur ? `<div class="outdoor-title">Model estimate at this point <small>(Open-Meteo, CAMS ≈ 10–45 km grid, not a monitor)</small></div><div class="sensor-value-grid outdoor-grid">${modelRows(cur, units)}</div>` : `<p class="small-note">${esc(data.errors.model || 'Loading the model estimate…')}</p>`}
-<div class="outdoor-title">Monitoring stations nearby <small>(measured)</small></div>
-${all.length ? `<div class="outdoor-stations">${all.slice(0, 8).map(s => `<button type="button" data-outdoor-station="${esc(s.net)}|${s.latitude}|${s.longitude}"><span class="net ${s.net === 'CPCB' ? 'cpcb' : 'openaq'}">${s.net}</span><b>${esc(s.name)}</b><small>${fmt(s.distanceKm, 1)} km · ${ago(s.updated)}${pmOf(s) != null ? ` · PM2.5 ${fmt(pmOf(s), 0)}` : ''}</small></button>`).join('')}</div>` : '<p class="small-note">No station readings near this point yet.</p>'}
-<ul class="outdoor-notes">${netNote('openaq', 'OpenAQ')}${netNote('cpcb', 'CPCB (data.gov.in)')}<li>Click anywhere on the map for the model estimate at that spot.</li></ul>
+${notSetUp('openaq') && notSetUp('cpcb') ? '' : `<div class="outdoor-title">Monitoring stations nearby <small>(measured)</small></div>`}
+${notSetUp('openaq') && notSetUp('cpcb') ? '' : all.length ? `<div class="outdoor-stations">${all.slice(0, 8).map(s => `<button type="button" data-outdoor-station="${esc(s.net)}|${s.latitude}|${s.longitude}"><span class="net ${s.net === 'CPCB' ? 'cpcb' : 'openaq'}">${s.net}</span><b>${esc(s.name)}</b><small>${fmt(s.distanceKm, 1)} km · ${ago(s.updated)}${pmOf(s) != null ? ` · PM2.5 ${fmt(pmOf(s), 0)}` : ''}</small></button>`).join('')}</div>` : '<p class="small-note">No station readings near this point yet.</p>'}
+<ul class="outdoor-notes">${netNote('openaq', 'OpenAQ')}${netNote('cpcb', 'CPCB (data.gov.in)')}<li>Numbers on the map are the outdoor PM2.5 model estimate (µg/m³). Click anywhere for every pollutant at that spot.</li></ul>
 <div class="location-boundary">Outdoor values describe the air around the node. They are context, not a check of the node: indoor air, a sensor 1 m from a source and a city station 5 km away measure different air.</div>`;
+  };
+
+
+  const drawBadge = () => {
+    groups.outdoor.clearLayers();
+    const ref = data.pointRef, cur = data.point?.current;
+    if (!ref || !cur || !on.outdoor) return;
+    const band = pm25Band(cur.pm2_5);
+    const item = (k, lab, d = 0) => cur[k] != null ? `<span><i>${lab}</i>${fmt(cur[k], d)}</span>` : '';
+    const html = `<div class="oa-badge" style="--band:${band ? band[1] : '#6c7a89'}"><div class="oa-badge-head"><b>${fmt(cur.pm2_5, 0)}</b><small>µg/m³ PM2.5 outdoor<br>${band ? band[2] : ''}</small></div><div class="oa-badge-row">${item('pm10', 'PM10')}${item('nitrogen_dioxide', 'NO₂')}${item('ozone', 'O₃')}${item('carbon_monoxide', 'CO')}${item('us_aqi', 'AQI')}</div><em>model estimate · Open-Meteo</em></div>`;
+    L.marker(ref, { icon: L.divIcon({ className: 'oa-badge-icon', html, iconSize: null, iconAnchor: [-14, 40] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(groups.outdoor);
   };
 
   const drawStations = kind => {
@@ -92,7 +106,7 @@ ${all.length ? `<div class="outdoor-stations">${all.slice(0, 8).map(s => `<butto
   const loadPoint = async ref => {
     try { const [p] = await fetchModelPoints([ref]); data.point = p; data.pointAt = Date.now(); delete data.errors.model; }
     catch (e) { data.errors.model = `Open-Meteo unavailable (${e.message})`; }
-    render();
+    drawBadge(); render();
   };
   const loadStations = async (ref, kinds = ['openaq', 'cpcb']) => {
     await Promise.all(kinds.map(async kind => {
@@ -121,9 +135,10 @@ ${all.length ? `<div class="outdoor-stations">${all.slice(0, 8).map(s => `<butto
 
   const loadGrid = async () => {
     if (!on.model || disposed) return;
-    if (map.getZoom() > 11) { groups.model.clearLayers(); gridKey = ''; statusText?.('Model PM2.5 grid: zoom out (city or region view) to see it; the model is a 10–45 km grid.'); return; }
-    const b = map.getBounds(), n = 7;
-    const s = b.getSouth(), w = b.getWest(), dLat = Math.max((b.getNorth() - s) / n, 0.1), dLon = Math.max((b.getEast() - w) / n, 0.1);
+    const b = map.getBounds(), n = 6;
+    // the model grid is ~10-45 km; never sample closer than 0.05° (~5 km), centre the samples on the view
+    let dLat = Math.max((b.getNorth() - b.getSouth()) / n, 0.05), dLon = Math.max((b.getEast() - b.getWest()) / n, 0.05);
+    const c = b.getCenter(), s = c.lat - dLat * n / 2, w = c.lng - dLon * n / 2;
     const key = [s, w, dLat, dLon].map(x => x.toFixed(2)).join('|');
     if (key === gridKey) return; gridKey = key;
     const cells = [];
@@ -134,12 +149,12 @@ ${all.length ? `<div class="outdoor-stations">${all.slice(0, 8).map(s => `<butto
     try {
       const res = await fetchModelPoints(cells.map(c => [c[0], c[1]]), ['pm2_5', 'us_aqi']);
       if (disposed || !on.model) return;
-      groups.model.clearLayers();
+      groups.model.clearLayers(); statusText?.('Numbers = outdoor PM2.5 model estimate, µg/m³ (Open-Meteo / CAMS).');
       res.forEach((r, k) => {
         const v = r?.current?.pm2_5, band = pm25Band(v), c = cells[k];
         if (!band) return;
-        L.rectangle([[c[2], c[3]], [c[4], c[5]]], { stroke: false, fillColor: band[1], fillOpacity: .28, interactive: true })
-          .bindTooltip(`Model PM2.5 ${fmt(v, 0)} µg/m³ · ${band[2]}`, { sticky: true }).addTo(groups.model);
+        L.rectangle([[c[2], c[3]], [c[4], c[5]]], { color: band[1], weight: 1, opacity: .35, fillColor: band[1], fillOpacity: .22, interactive: false }).addTo(groups.model);
+        L.marker([c[0], c[1]], { icon: L.divIcon({ className: 'oa-cell', html: `<span style="--band:${band[1]}">${fmt(v, 0)}</span>`, iconSize: [40, 20], iconAnchor: [20, 10] }), interactive: false, keyboard: false }).addTo(groups.model);
       });
     } catch (e) { statusText?.(`Model grid unavailable: ${e.message}`); gridKey = ''; }
   };
@@ -158,7 +173,7 @@ ${all.length ? `<div class="outdoor-stations">${all.slice(0, 8).map(s => `<butto
   const onLayer = ev => {
     const input = ev.target.closest('[data-map-layer]'); if (!input || !(input.dataset.mapLayer in groups)) return;
     const k = input.dataset.mapLayer; on[k] = input.checked;
-    if (on[k]) { groups[k].addTo(map); if (k === 'model') { gridKey = ''; loadGrid(); } } else map.removeLayer(groups[k]);
+    if (on[k]) { groups[k].addTo(map); if (k === 'model') { gridKey = ''; loadGrid(); } if (k === 'outdoor') drawBadge(); } else map.removeLayer(groups[k]);
   };
   const onPanelClick = ev => {
     const b = ev.target.closest('[data-outdoor-station]'); if (!b) return;

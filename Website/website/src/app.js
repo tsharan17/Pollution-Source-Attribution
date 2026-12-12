@@ -12,12 +12,31 @@ import {connectBridge} from './live/bridge-client.js';
 const app=document.querySelector('#app');
 connectBridge();
 // counts the warm-up / baseline timers and the next-decision timer on by itself between board reports
-setInterval(()=>{const now=Date.now();
+function tickClock(){const now=Date.now();
  document.querySelectorAll('[data-phase-left]').forEach(el=>{const sp=Number(el.dataset.speed)||1;el.textContent=mmss((Number(el.dataset.end)-now)/1000*sp)});
  document.querySelectorAll('[data-phase-bar]').forEach(el=>{const a=Number(el.dataset.start),b=Number(el.dataset.end);el.style.width=`${Math.min(100,Math.max(0,100*(now-a)/Math.max(1,b-a))).toFixed(1)}%`});
  const pillEl=document.getElementById('polso-bridge-pill');if(pillEl)pillEl.style.display=document.querySelector('.phase-hero')?'none':'';
  document.querySelectorAll('[data-phase-next]').forEach(el=>{const sec=(Number(el.dataset.phaseNext)-now)/1000;el.textContent=sec>0.5?`${Math.ceil(sec)} s`:'any moment'});
-},500);
+}
+setInterval(tickClock,500);
+// Update the page in place: only text and attributes that changed are touched, so cards, charts and
+// animations are not rebuilt (no flash) when a packet arrives every second.
+function morphChildren(from,to){
+ const a=[...from.childNodes],b=[...to.childNodes];
+ for(let i=0;i<b.length;i++){
+  const x=a[i],y=b[i];
+  if(!x){from.appendChild(y.cloneNode(true));continue}
+  if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&(x.id||'')!==(y.id||''))){from.replaceChild(y.cloneNode(true),x);continue}
+  if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+  if(x.nodeType===1){
+   for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+   for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
+   morphChildren(x,y);
+  }
+ }
+ for(let i=a.length-1;i>=b.length;i--)a[i].remove();
+}
+function morphInto(el,html){const t=document.createElement('template');t.innerHTML=html;morphChildren(el,t.content)}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const path=()=>location.pathname.replace(/\/$/,'')||'/';
 const isReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -158,7 +177,7 @@ function renderMapPage(state){
  const prediction=selected?.attribution;
  return head('live','map','Follow one mobile monitor and its time-stamped sample history. The map does not treat a sample as the location of a pollution source.',liveBadge(state))+
  `<div class="live-map-controls"><div><b>Live geographic intelligence</b><span>The board has no GPS, so the marker is the laptop’s location (Windows Location Services or the browser), with its accuracy circle. Sample points stay tied to their measurement windows.</span></div><div class="map-action-group"><label>HISTORY WINDOW<select data-map-time><option value="3600000">Last 1 hour</option><option value="21600000">Last 6 hours</option><option value="86400000" selected>Last 24 hours</option><option value="all">All available</option></select></label><button class="button" data-action="live-map-recenter">Recenter on device</button></div></div>
- <div class="live-map-layout" data-live-map><div class="live-map-canvas-wrap"><div id="live-map-canvas" class="live-map-canvas" role="application" aria-label="OpenStreetMap basemap showing the single mobile prototype, sample locations and traveled route"></div><div class="map-layer-control" aria-label="Map layers"><label><input type="checkbox" data-map-layer="device" checked> Current device</label><label><input type="checkbox" data-map-layer="samples" checked> Sample history</label><label><input type="checkbox" data-map-layer="route" checked> Travel route</label><span class="layer-sep">OUTDOOR AIR</span><label><input type="checkbox" data-map-layer="openaq" checked> Stations · OpenAQ</label><label><input type="checkbox" data-map-layer="cpcb" checked> Stations · CPCB</label><label><input type="checkbox" data-map-layer="model"> Model PM2.5 grid</label></div><div class="pm-band-legend" aria-label="PM2.5 colour bands"><b>PM2.5 µg/m³</b>${[["0–30","#3fae49"],["31–60","#9acd32"],["61–90","#f2c511"],["91–120","#f28c28"],["121–250","#e2382f"],["250+","#8b1a1a"]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join("")}<small>CPCB 24-h bands · indicative for hourly values</small></div><div class="live-map-status" data-live-map-status role="status">Basemap loads when the map is opened. No device coordinates are connected.</div></div>
+ <div class="live-map-layout" data-live-map><div class="live-map-canvas-wrap"><div id="live-map-canvas" class="live-map-canvas" role="application" aria-label="OpenStreetMap basemap showing the single mobile prototype, sample locations and traveled route"></div><div class="map-layer-control" aria-label="Map layers"><label><input type="checkbox" data-map-layer="device" checked> Current device</label><label><input type="checkbox" data-map-layer="samples" checked> Sample history</label><label><input type="checkbox" data-map-layer="route" checked> Travel route</label><span class="layer-sep">OUTDOOR AIR</span><label><input type="checkbox" data-map-layer="outdoor" checked> Outdoor air at the node</label><label><input type="checkbox" data-map-layer="openaq" checked data-needs-key> Stations · OpenAQ</label><label><input type="checkbox" data-map-layer="cpcb" checked data-needs-key> Stations · CPCB</label><label><input type="checkbox" data-map-layer="model" checked> Outdoor PM2.5 grid (values)</label></div><div class="pm-band-legend" aria-label="PM2.5 colour bands"><b>PM2.5 µg/m³</b>${[["0–30","#3fae49"],["31–60","#9acd32"],["61–90","#f2c511"],["91–120","#f28c28"],["121–250","#e2382f"],["250+","#8b1a1a"]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join("")}<small>CPCB 24-h bands · indicative for hourly values</small></div><div class="live-map-status" data-live-map-status role="status">Basemap loads when the map is opened. No device coordinates are connected.</div></div>
  <aside class="panel live-map-inspector"><div class="panel-head"><div><div class="panel-title">Selected observation</div><div class="panel-sub" data-map-evidence>NO LOCATION-LINKED SAMPLE</div></div><span data-map-selected-badge>${label('NOT CONNECTED','NOT CONNECTED')}</span></div><div class="map-inspector-body" data-map-inspector><div class="empty-state compact"><b>NO SAMPLE SELECTED</b><p>Select a recorded point on the map or load the explicit test fixture from Live Dashboard.</p></div></div><div class="location-boundary">A source category is a model prediction about the sample. It is not a verified emitter location. City-wide AQI is not calculated from a single short sample.</div><a class="map-report-link" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map issue ↗</a></aside><section class="panel outdoor-air-panel" data-outdoor-air><div class="panel-head"><div><div class="panel-title">Surrounding outdoor air</div><div class="panel-sub">LOADS WITH THE MAP</div></div></div></section></div>
  <div class="map-attribution-note">Map tiles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Outdoor model data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CAMS, CC BY 4.0). Station data: <a href="https://openaq.org/" target="_blank" rel="noopener">OpenAQ</a> and <a href="https://cpcb.nic.in/" target="_blank" rel="noopener">CPCB</a> via data.gov.in. Tiles are requested only for the visible map area and are not prefetched. ${state.evidence==='TEST_FIXTURE'?'All displayed coordinates are TEST FIXTURE locations.':state.currentPosition?`The current marker is the laptop’s location (${esc(posLabel(state.currentPosition.source))}${state.currentPosition.accuracyM!=null?`, ±${fmt(state.currentPosition.accuracyM,0)} m`:''}).`:'No geographic position is assumed while disconnected.'}</div>`;
 }
@@ -309,6 +328,6 @@ subscribeLive(state=>{
  if(mode!=='live')return;
  if(id==='spatial'||id==='map'){const hr=app.querySelector('main.content .page-head-right');if(hr&&id==='map')hr.innerHTML=liveBadge(state);return;}
  const main=app.querySelector('main.content');
- if(main)main.innerHTML=livePage(id,state);
+ if(main){morphInto(main,livePage(id,state));tickClock();}
 });
 render();
