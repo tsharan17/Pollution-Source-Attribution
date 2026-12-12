@@ -33,6 +33,17 @@ OA_LOCS = {"results": [
 OA_LATEST = {"results": [{"datetime": {"utc": "x"}, "value": 42.5, "sensorsId": 11, "locationsId": 1, "coordinates": {}},
                          {"datetime": {"utc": "x"}, "value": 18.0, "sensorsId": 12, "locationsId": 1, "coordinates": {}}]}
 CPCB = {"records": [
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 0", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P0", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 1", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P1", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 2", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P2", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 3", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P3", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 4", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P4", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 5", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P5", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 6", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P6", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 7", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P7", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 8", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P8", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 9", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P9", "min_value": "1", "max_value": "2", "avg_value": "1"},
+  {"country": "India", "state": "Telangana", "city": "Warangal", "station": "Warangal filler 10", "last_update": "12-12-2026 10:00:00", "latitude": "17.97", "longitude": "79.59", "pollutant_id": "P10", "min_value": "1", "max_value": "2", "avg_value": "1"},
   {"country": "India", "state": "Telangana", "city": "Hyderabad", "station": "ICRISAT Patancheru, Hyderabad - TSPCB", "last_update": "12-12-2026 10:00:00", "latitude": "17.5184", "longitude": "78.2788", "pollutant_id": "PM2.5", "min_value": "30", "max_value": "88", "avg_value": "55"},
   {"country": "India", "state": "Telangana", "city": "Hyderabad", "station": "ICRISAT Patancheru, Hyderabad - TSPCB", "last_update": "12-12-2026 10:00:00", "latitude": "17.5184", "longitude": "78.2788", "pollutant_id": "NO2", "min_value": "5", "max_value": "20", "avg_value": "NA"},
   {"country": "India", "state": "Delhi", "city": "Delhi", "station": "Far away", "last_update": "12-12-2026 10:00:00", "latitude": "28.6", "longitude": "77.2", "pollutant_id": "PM2.5", "min_value": "200", "max_value": "300", "avg_value": "250"}]}
@@ -75,7 +86,11 @@ class H(BaseHTTPRequestHandler):
         u = urlsplit(self.path); qs = parse_qs(u.query)
         if u.path.startswith("/oa/locations/"): return self.js(OA_LATEST)
         if u.path == "/oa/locations": return self.js(OA_LOCS)
-        if u.path == "/cpcb": return self.js(CPCB if int(qs.get("offset", ["0"])[0]) == 0 else {"records": []})
+        if u.path == "/geo": return self.js({"address": {"state": "Telangana", "country_code": "in"}})
+        if u.path == "/cpcb":   # behaves like data.gov.in with the sample key: at most 10 rows per request
+            off, lim = int(qs.get("offset", ["0"])[0]), min(10, int(qs.get("limit", ["10"])[0]))
+            recs = CPCB["records"]
+            return self.js({"total": len(recs), "count": len(recs[off:off + lim]), "limit": str(lim), "records": recs[off:off + lim]})
         if u.path == "/stats": return self.js(dict(STATS, db=DB))
         path = u.path[:-5] if u.path.endswith(".json") else u.path
         if "text/event-stream" in (self.headers.get("Accept") or ""):

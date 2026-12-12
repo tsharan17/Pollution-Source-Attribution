@@ -44,7 +44,7 @@ def load_config(path):
 
 def _http(method, url, body=None, headers=None, timeout=10, form=False):
     data = None
-    hdrs = dict(headers or {})
+    hdrs = {"User-Agent": "PolSo-19 bridge", **(headers or {})}   # data.gov.in stalls the default Python-urllib agent
     if body is not None:
         if form:
             data = urllib.parse.urlencode(body).encode()
@@ -269,16 +269,43 @@ def _num(v):
         return None
 
 
-def cpcb_nearby(key, lat, lon, radius_km=50, max_stations=12):
-    """CPCB (India) real-time station readings near (lat, lon), via data.gov.in."""
-    recs, offset = [], 0
-    while offset < 10000:
-        url = f"{CPCB_URL}?api-key={urllib.parse.quote(key)}&format=json&limit=1000&offset={offset}"
-        page = (_http("GET", url, timeout=20) or {}).get("records", [])
-        recs += page
-        if len(page) < 1000:
-            break
-        offset += 1000
+CPCB_SAMPLE_KEY = "579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b"   # data.gov.in published sample key (10 rows/request)
+_STATE_CACHE = {}
+
+
+def _state_of(lat, lon):
+    k = (round(lat, 1), round(lon, 1))
+    if k not in _STATE_CACHE:
+        url = os.environ.get("POLSO_GEOCODE_URL", "https://nominatim.openstreetmap.org/reverse") + \
+            f"?format=jsonv2&zoom=5&lat={lat}&lon={lon}"
+        a = (_http("GET", url, headers={"User-Agent": "PolSo-19 bridge", "Accept-Language": "en"}, timeout=15) or {}).get("address", {})
+        _STATE_CACHE[k] = (a.get("state") or a.get("territory")) if a.get("country_code") == "in" else None
+    return _STATE_CACHE[k]
+
+
+def cpcb_nearby(key, lat, lon, radius_km=50, max_stations=15):
+    """CPCB (India) real-time station readings near (lat, lon), via data.gov.in. Only the state the point is in
+    is paged; with no key of your own the published sample key is used (10 rows per request)."""
+    key = key or CPCB_SAMPLE_KEY
+    state = _state_of(lat, lon)
+    if not state:
+        return {"source": "CPCB (data.gov.in)", "kind": "measured", "center": [lat, lon], "radiusKm": radius_km,
+                "stations": [], "note": "CPCB covers India only", "fetchedAt": round(time.time(), 3)}
+    base = f"{CPCB_URL}?api-key={urllib.parse.quote(key)}&format=json&filters%5Bstate%5D={urllib.parse.quote(state)}"
+    def get(url):                     # data.gov.in is slow and sometimes drops a request: long timeout, one retry
+        for attempt in (1, 2):
+            try:
+                return _http("GET", url, timeout=45) or {}
+            except Exception:
+                if attempt == 2:
+                    raise
+    first = get(f"{base}&limit=1000&offset=0")
+    recs = first.get("records", [])
+    total, step = int(first.get("total") or len(recs)), max(1, int(first.get("limit") or len(recs) or 10))
+    offset = len(recs)
+    while offset < min(total, 1500):
+        recs += get(f"{base}&limit={step}&offset={offset}").get("records", [])
+        offset += step
     stations = {}
     for r in recs:
         slat, slon = _num(r.get("latitude")), _num(r.get("longitude"))
@@ -288,7 +315,7 @@ def cpcb_nearby(key, lat, lon, radius_km=50, max_stations=12):
             "name": r.get("station"), "city": r.get("city"), "state": r.get("state"),
             "latitude": slat, "longitude": slon, "updated": r.get("last_update"), "values": []})
         avg = _num(r.get("avg_value", r.get("pollutant_avg")))
-        if avg is None:
+        if avg is None or any(v["parameter"] == r.get("pollutant_id") for v in st["values"]):
             continue
         st["values"].append({"parameter": r.get("pollutant_id"), "label": r.get("pollutant_id"), "value": avg,
                              "min": _num(r.get("min_value", r.get("pollutant_min"))),
@@ -299,5 +326,5 @@ def cpcb_nearby(key, lat, lon, radius_km=50, max_stations=12):
         if d <= radius_km and st["values"]:
             out.append(dict(st, distanceKm=round(d, 2)))
     out.sort(key=lambda s: s["distanceKm"])
-    return {"source": "CPCB (data.gov.in)", "kind": "measured", "center": [lat, lon], "radiusKm": radius_km,
+    return {"source": "CPCB (data.gov.in)", "kind": "measured", "state": state, "center": [lat, lon], "radiusKm": radius_km,
             "stations": out[:max_stations], "fetchedAt": round(time.time(), 3)}

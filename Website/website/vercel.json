@@ -19,5 +19,13 @@
     }
   ],
   "outputDirectory": ".",
-  "buildCommand": ""
+  "buildCommand": "",
+  "regions": [
+    "bom1"
+  ],
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 60
+    }
+  }
 }

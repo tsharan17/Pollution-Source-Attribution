@@ -21,13 +21,26 @@ function tickClock(){const now=Date.now();
 setInterval(tickClock,500);
 // Update the page in place: only text and attributes that changed are touched, so cards, charts and
 // animations are not rebuilt (no flash) when a packet arrives every second.
+// A number that changes glides to its new value (ease-out, ~0.8 s, inside the 1 s update) instead of jumping.
+const NUM_RE=/^([^0-9-]*?)(-?\d+(?:\.\d+)?)(.*)$/s;
+function tweenText(node,next){
+ const p=node.parentElement;if(!p||p.closest('[data-phase-left],[data-phase-next]')||isReduced)return false;
+ const target=node.__tweenTo??node.nodeValue,a=NUM_RE.exec(target),b=NUM_RE.exec(next);
+ if(!a||!b||a[1]!==b[1]||a[3]!==b[3])return false;
+ const from=node.__tweenNow??Number(a[2]),to=Number(b[2]);if(!Number.isFinite(from)||!Number.isFinite(to))return false;
+ const dec=Math.max((a[2].split('.')[1]||'').length,(b[2].split('.')[1]||'').length);cancelAnimationFrame(node.__tweenRaf);node.__tweenTo=next;
+ const t0=performance.now(),dur=800;
+ const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3),v=from+(to-from)*e;node.__tweenNow=v;node.nodeValue=b[1]+v.toFixed(dec)+b[3];
+  if(k<1)node.__tweenRaf=requestAnimationFrame(step);else{node.nodeValue=next;node.__tweenNow=undefined;node.__tweenTo=undefined}};
+ node.__tweenRaf=requestAnimationFrame(step);return true;
+}
 function morphChildren(from,to){
  const a=[...from.childNodes],b=[...to.childNodes];
  for(let i=0;i<b.length;i++){
   const x=a[i],y=b[i];
   if(!x){from.appendChild(y.cloneNode(true));continue}
   if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&(x.id||'')!==(y.id||''))){from.replaceChild(y.cloneNode(true),x);continue}
-  if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+  if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue){if(x.nodeType!==3||!tweenText(x,y.nodeValue))x.nodeValue=y.nodeValue}continue}
   if(x.nodeType===1){
    for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
    for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);

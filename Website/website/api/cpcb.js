@@ -1,37 +1,70 @@
-// GET /api/cpcb?lat=..&lon=..  ->  CPCB (India) real-time station readings within 50 km, via data.gov.in.
-// Key stays on the server (Vercel env DATA_GOV_IN_API_KEY). Values are passed on exactly as published.
+// GET /api/cpcb?lat=..&lon=..  ->  CPCB (India) real-time station readings within 50 km, via data.gov.in
+// ("Real time Air Quality Index from various locations"). Values are passed on exactly as published.
+// Key: Vercel env DATA_GOV_IN_API_KEY if set, else data.gov.in's published sample key (10 rows per request).
+// The state is looked up from the coordinates (OpenStreetMap Nominatim) so only that state's rows are paged.
 const { km, num, readLatLon, send } = require('./_common.js');
 const BASE = 'https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69';
+const SAMPLE_KEY = '579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b';
+const UA = 'PolSo-19 air-quality dashboard (github.com/tsharan17/Pollution-Source-Attribution)';
+const stateCache = new Map();
+
+async function stateOf(lat, lon) {
+  const k = `${lat.toFixed(1)},${lon.toFixed(1)}`;
+  if (stateCache.has(k)) return stateCache.get(k);
+  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=5&lat=${lat}&lon=${lon}`, { headers: { 'User-Agent': UA, 'Accept-Language': 'en' } });
+  if (!r.ok) throw new Error(`state lookup HTTP ${r.status}`);
+  const a = (await r.json()).address || {};
+  const st = a.country_code === 'in' ? (a.state || a.territory || null) : null;
+  stateCache.set(k, st);
+  return st;
+}
+
+async function pageAll(key, state) {
+  const url = (limit, offset) => `${BASE}?api-key=${encodeURIComponent(key)}&format=json&limit=${limit}&offset=${offset}&filters%5Bstate%5D=${encodeURIComponent(state)}`;
+  const want = 1000;
+  const first = await fetch(url(want, 0), { headers: { 'User-Agent': UA } });
+  if (!first.ok) throw new Error(`data.gov.in HTTP ${first.status}`);
+  const j = await first.json();
+  let recs = j.records || [];
+  const total = Number(j.total) || recs.length, step = Math.max(1, Number(j.limit) || recs.length || 10);
+  const offsets = [];
+  for (let o = recs.length; o < Math.min(total, 1500); o += step) offsets.push(o);
+  for (let i = 0; i < offsets.length; i += 8) {           // at most 8 requests at a time
+    const pages = await Promise.all(offsets.slice(i, i + 8).map(o => fetch(url(step, o), { headers: { 'User-Agent': UA } }).then(r => r.ok ? r.json() : { records: [] }).catch(() => ({ records: [] }))));
+    pages.forEach(p => { recs = recs.concat(p.records || []); });
+  }
+  return recs;
+}
+
+function group(recs, lat, lon) {
+  const byStation = new Map();
+  for (const r of recs) {
+    const slat = num(r.latitude), slon = num(r.longitude);
+    if (slat == null || slon == null) continue;
+    if (!byStation.has(r.station)) byStation.set(r.station, { name: r.station, city: r.city, state: r.state, latitude: slat, longitude: slon, updated: r.last_update, values: [] });
+    const avg = num(r.avg_value ?? r.pollutant_avg);
+    if (avg == null) continue;
+    const s = byStation.get(r.station);
+    if (!s.values.some(v => v.parameter === r.pollutant_id))
+      s.values.push({ parameter: r.pollutant_id, label: r.pollutant_id, value: avg, min: num(r.min_value ?? r.pollutant_min), max: num(r.max_value ?? r.pollutant_max) });
+  }
+  return [...byStation.values()].filter(s => s.values.length)
+    .map(s => ({ ...s, distanceKm: Math.round(km(lat, lon, s.latitude, s.longitude) * 100) / 100 }))
+    .filter(s => s.distanceKm <= 50).sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 15);
+}
 
 module.exports = async (req, res) => {
-  const key = process.env.DATA_GOV_IN_API_KEY;
-  if (!key) return send(res, 503, { error: 'CPCB is not set up (DATA_GOV_IN_API_KEY missing in Vercel)', stations: [] });
+  const key = process.env.DATA_GOV_IN_API_KEY || SAMPLE_KEY;
   const ll = readLatLon(req);
   if (!ll) return send(res, 400, { error: 'lat and lon are required', stations: [] });
   const [lat, lon] = ll;
   try {
-    let recs = [];
-    for (let offset = 0; offset < 10000; offset += 1000) {
-      const r = await fetch(`${BASE}?api-key=${encodeURIComponent(key)}&format=json&limit=1000&offset=${offset}`);
-      if (!r.ok) return send(res, 502, { error: `data.gov.in HTTP ${r.status}`, stations: [] }, 60);
-      const page = (await r.json()).records || [];
-      recs = recs.concat(page);
-      if (page.length < 1000) break;
-    }
-    const byStation = new Map();
-    for (const r of recs) {
-      const slat = num(r.latitude), slon = num(r.longitude);
-      if (slat == null || slon == null) continue;
-      if (!byStation.has(r.station)) byStation.set(r.station, { name: r.station, city: r.city, state: r.state, latitude: slat, longitude: slon, updated: r.last_update, values: [] });
-      const avg = num(r.avg_value ?? r.pollutant_avg);
-      if (avg == null) continue;
-      byStation.get(r.station).values.push({ parameter: r.pollutant_id, label: r.pollutant_id, value: avg, min: num(r.min_value ?? r.pollutant_min), max: num(r.max_value ?? r.pollutant_max) });
-    }
-    const stations = [...byStation.values()].filter(s => s.values.length)
-      .map(s => ({ ...s, distanceKm: Math.round(km(lat, lon, s.latitude, s.longitude) * 100) / 100 }))
-      .filter(s => s.distanceKm <= 50).sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 12);
-    send(res, 200, { source: 'CPCB (data.gov.in)', kind: 'measured', center: [lat, lon], radiusKm: 50, stations, fetchedAt: Date.now() / 1000 }, 900);
+    const state = await stateOf(lat, lon);
+    if (!state) return send(res, 200, { source: 'CPCB (data.gov.in)', kind: 'measured', center: [lat, lon], radiusKm: 50, stations: [], note: 'CPCB covers India only', fetchedAt: Date.now() / 1000 }, 3600);
+    const stations = group(await pageAll(key, state), lat, lon);
+    send(res, 200, { source: 'CPCB (data.gov.in)', kind: 'measured', state, center: [lat, lon], radiusKm: 50, stations, fetchedAt: Date.now() / 1000 }, 900);
   } catch (e) {
-    send(res, 502, { error: `data.gov.in request failed (${e.name})`, stations: [] }, 60);
+    send(res, 502, { error: `CPCB request failed (${e.message})`, stations: [] }, 60);
   }
 };
+module.exports._test = { group };

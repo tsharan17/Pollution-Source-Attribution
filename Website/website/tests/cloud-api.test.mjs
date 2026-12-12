@@ -37,7 +37,7 @@ test('openaq function: 503 without a key, 400 without coordinates', async () => 
 
 test('cpcb function: groups pollutants per station, drops NA and far stations', async () => {
   process.env.DATA_GOV_IN_API_KEY = 'k2';
-  global.fetch = route({ 'data.gov.in': { records: [
+  global.fetch = route({ 'nominatim': { address: { state: 'Telangana', country_code: 'in' } }, 'data.gov.in': { total: 3, limit: '1000', records: [
     { station: 'S1', city: 'Hyderabad', state: 'Telangana', latitude: '17.5184', longitude: '78.2788', last_update: '12-12-2026 10:00:00', pollutant_id: 'PM2.5', min_value: '30', max_value: '88', avg_value: '55' },
     { station: 'S1', city: 'Hyderabad', state: 'Telangana', latitude: '17.5184', longitude: '78.2788', last_update: '12-12-2026 10:00:00', pollutant_id: 'NO2', min_value: '5', max_value: '20', avg_value: 'NA' },
     { station: 'Far', latitude: '28.6', longitude: '77.2', pollutant_id: 'PM2.5', avg_value: '250' }] } });

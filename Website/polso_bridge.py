@@ -549,8 +549,8 @@ def make_handler(hub, info, locator, cloud_cfg=None):
     def outdoor(kind, qs):
         """Same answers as the Vercel functions website/api/openaq.js and cpcb.js."""
         key = (cloud_cfg or {}).get("openaqApiKey" if kind == "openaq" else "dataGovInApiKey")
-        if not key:
-            return 503, {"error": f"no {'OpenAQ' if kind == 'openaq' else 'data.gov.in'} key in cloud_config.json", "stations": []}
+        if not key and kind == "openaq":
+            return 503, {"error": "no OpenAQ key in cloud_config.json", "stations": []}   # CPCB falls back to the sample key
         try:
             lat, lon = round(float(qs["lat"][0]), 2), round(float(qs["lon"][0]), 2)
         except (KeyError, ValueError):

@@ -18,7 +18,9 @@ export const pm25Band = v => (typeof v === 'number' && Number.isFinite(v) ? PM25
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v, d = 1) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d) : '—');
 const km = (a, b, c, d) => { const p = Math.PI / 180, x = Math.sin((c - a) * p / 2) ** 2 + Math.cos(a * p) * Math.cos(c * p) * Math.sin((d - b) * p / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
-const ago = iso => { const t = Date.parse(iso); if (!Number.isFinite(t)) return iso ? esc(iso) : 'time not given'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+// CPCB writes "DD-MM-YYYY HH:MM:SS" in India time; everything else is ISO
+const parseWhen = v => { const m = /^(\d{2})-(\d{2})-(\d{4}) (\d{2}):(\d{2}):(\d{2})$/.exec(String(v || '')); return m ? Date.parse(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:${m[6]}+05:30`) : Date.parse(v); };
+const ago = iso => { const t = parseWhen(iso); if (!Number.isFinite(t)) return iso ? esc(iso) : 'time not given'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 
 export async function fetchModelPoints(points, vars = OM_VARS) {
   const qs = new URLSearchParams({ latitude: points.map(p => p[0].toFixed(3)).join(','), longitude: points.map(p => p[1].toFixed(3)).join(','), current: vars.join(','), timezone: 'auto' });
@@ -47,7 +49,7 @@ function modelRows(cur, units) {
 
 function stationPopup(st, kind) {
   const rows = st.values.map(v => `<tr><td>${esc(v.label || v.parameter)}</td><td><b>${fmt(v.value, 1)}</b>${kind === 'cpcb' ? (v.min != null ? ` <small>(${fmt(v.min, 0)}–${fmt(v.max, 0)})</small>` : '') : ` ${esc(v.units || '')}`}</td></tr>`).join('');
-  return `<b>${esc(st.name)}</b><br><small>${kind === 'openaq' ? `OpenAQ · ${esc(st.provider || 'provider not given')} · measured` : `CPCB · ${esc(st.city || '')} · measured`}<br>${st.distanceKm != null ? `${fmt(st.distanceKm, 1)} km away · ` : ''}updated ${ago(st.updated)}</small><table class="outdoor-pop">${rows}</table>${kind === 'cpcb' ? '<small>Values exactly as published in the CPCB feed: average (min–max). The feed does not state units.</small>' : ''}`;
+  return `<b>${esc(st.name)}</b><br><small>${kind === 'openaq' ? `OpenAQ · ${esc(st.provider || 'provider not given')} · measured` : `CPCB · ${esc(st.city || '')} · measured`}<br>${st.distanceKm != null ? `${fmt(st.distanceKm, 1)} km away · ` : ''}updated ${ago(st.updated)}</small><table class="outdoor-pop">${rows}</table>${kind === 'cpcb' ? '<small>Values exactly as published in the CPCB real-time feed: average (min–max), updated hourly. The feed does not state units.</small>' : ''}`;
 }
 
 export function mountOutdoorAir({ map, L, root, getReference, statusText }) {
@@ -64,7 +66,7 @@ export function mountOutdoorAir({ map, L, root, getReference, statusText }) {
     const ref = data.pointRef, cur = data.point?.current, units = data.point?.current_units;
     const node = getReference().nodePm25;
     const all = [...(data.openaq?.stations || []).map(s => ({ ...s, net: 'OpenAQ' })), ...(data.cpcb?.stations || []).map(s => ({ ...s, net: 'CPCB' }))].sort((a, b) => a.distanceKm - b.distanceKm);
-    const nearestPm = (data.openaq?.stations || []).find(s => pmOf(s) != null);
+    const nearestPm = all.find(s => pmOf(s) != null);
     const band = pm25Band(cur?.pm2_5);
     const notSetUp = kind => /not set up|missing|not available on this server|no .* key/i.test(data.errors[kind] || '');
     // a station network without an API key simply is not offered (no checkbox, no error line)
@@ -74,12 +76,12 @@ export function mountOutdoorAir({ map, L, root, getReference, statusText }) {
 <div class="outdoor-compare">
  <div><span>PolSo node PM2.5</span><b>${fmt(node, 1)}<small> µg/m³</small></b><em>measured here · ${node == null ? 'no packet' : 'live'}</em></div>
  <div><span>Outdoor model PM2.5</span><b>${fmt(cur?.pm2_5, 1)}<small> µg/m³</small></b><em>Open-Meteo / CAMS · ${cur?.time ? `model hour ${esc(cur.time.replace('T', ' '))}` : data.errors.model ? 'unavailable' : 'loading'}</em></div>
- ${notSetUp('openaq') ? '' : `<div><span>Nearest station PM2.5</span><b>${fmt(nearestPm ? pmOf(nearestPm) : null, 1)}<small> µg/m³</small></b><em>${nearestPm ? `${esc(nearestPm.name)} · ${fmt(nearestPm.distanceKm, 1)} km · ${ago(nearestPm.updated)}` : 'OpenAQ · none found'}</em></div>`}
+ ${notSetUp('openaq') && notSetUp('cpcb') ? '' : `<div><span>Nearest station PM2.5</span><b>${fmt(nearestPm ? pmOf(nearestPm) : null, 1)}<small> µg/m³</small></b><em>${nearestPm ? `measured · ${esc(nearestPm.net)} · ${esc(nearestPm.name)} · ${fmt(nearestPm.distanceKm, 1)} km · ${ago(nearestPm.updated)}` : 'no station PM2.5 nearby'}</em></div>`}
 </div>
 ${cur ? `<div class="outdoor-title">Model estimate at this point <small>(Open-Meteo, CAMS ≈ 10–45 km grid, not a monitor)</small></div><div class="sensor-value-grid outdoor-grid">${modelRows(cur, units)}</div>` : `<p class="small-note">${esc(data.errors.model || 'Loading the model estimate…')}</p>`}
 ${notSetUp('openaq') && notSetUp('cpcb') ? '' : `<div class="outdoor-title">Monitoring stations nearby <small>(measured)</small></div>`}
 ${notSetUp('openaq') && notSetUp('cpcb') ? '' : all.length ? `<div class="outdoor-stations">${all.slice(0, 8).map(s => `<button type="button" data-outdoor-station="${esc(s.net)}|${s.latitude}|${s.longitude}"><span class="net ${s.net === 'CPCB' ? 'cpcb' : 'openaq'}">${s.net}</span><b>${esc(s.name)}</b><small>${fmt(s.distanceKm, 1)} km · ${ago(s.updated)}${pmOf(s) != null ? ` · PM2.5 ${fmt(pmOf(s), 0)}` : ''}</small></button>`).join('')}</div>` : '<p class="small-note">No station readings near this point yet.</p>'}
-<ul class="outdoor-notes">${netNote('openaq', 'OpenAQ')}${netNote('cpcb', 'CPCB (data.gov.in)')}<li>Numbers on the map are the outdoor PM2.5 model estimate (µg/m³). Click anywhere for every pollutant at that spot.</li></ul>
+<ul class="outdoor-notes">${netNote('openaq', 'OpenAQ')}${netNote('cpcb', 'CPCB (data.gov.in)')}<li>Round markers with names are <b>measured</b> stations (PM2.5 shown). Plain numbers on the grid are the outdoor PM2.5 <b>model estimate</b> (µg/m³). Click a station for all its pollutants, or anywhere for the model.</li></ul>
 <div class="location-boundary">Outdoor values describe the air around the node. They are context, not a check of the node: indoor air, a sensor 1 m from a source and a city station 5 km away measure different air.</div>`;
   };
 
@@ -97,9 +99,11 @@ ${notSetUp('openaq') && notSetUp('cpcb') ? '' : all.length ? `<div class="outdoo
   const drawStations = kind => {
     const g = groups[kind]; g.clearLayers();
     for (const st of data[kind]?.stations || []) {
-      const pm = kind === 'openaq' ? pmOf(st) : null, band = pm25Band(pm);
-      L.circleMarker([st.latitude, st.longitude], { radius: 8, weight: 2, color: kind === 'cpcb' ? '#ff9f43' : '#ffffff', fillColor: band ? band[1] : kind === 'cpcb' ? '#c8701e' : '#6c7a89', fillOpacity: .9, bubblingMouseEvents: false, className: `outdoor-station ${kind}` })
-        .bindPopup(stationPopup(st, kind), { maxWidth: 280 }).addTo(g);
+      const pm = pmOf(st), band = pm25Band(pm);
+      const short = String(st.name || '').replace(/,.*$/, '').replace(/\s*-\s*[A-Z]+$/, '');
+      const html = `<div class="oa-station ${kind}" style="--band:${band ? band[1] : '#6c7a89'}"><b>${pm != null ? fmt(pm, 0) : '—'}</b><span>${esc(short)}</span></div>`;
+      L.marker([st.latitude, st.longitude], { icon: L.divIcon({ className: 'oa-station-icon', html, iconSize: null, iconAnchor: [14, 14] }), bubblingMouseEvents: false, zIndexOffset: 400 })
+        .bindPopup(stationPopup(st, kind), { maxWidth: 290 }).addTo(g);
     }
   };
 

@@ -10,7 +10,7 @@ def free_port():
 PORT = free_port()
 BASE = f"http://127.0.0.1:{PORT}"
 os.environ.update(POLSO_AUTH_URL=f"{BASE}/auth", POLSO_REFRESH_URL=f"{BASE}/refresh",
-                  POLSO_OPENAQ_URL=f"{BASE}/oa", POLSO_CPCB_URL=f"{BASE}/cpcb")
+                  POLSO_OPENAQ_URL=f"{BASE}/oa", POLSO_CPCB_URL=f"{BASE}/cpcb", POLSO_GEOCODE_URL=f"{BASE}/geo")
 sys.path.insert(0, HERE)
 import polso_cloud
 import polso_bridge
@@ -85,8 +85,9 @@ class CloudTests(unittest.TestCase):
         self.assertLess(r["stations"][0]["distanceKm"], 2)
 
     def test_6_cpcb_nearby(self):
-        r = polso_cloud.cpcb_nearby("key", 17.44, 78.35)
-        self.assertEqual(len(r["stations"]), 1)                                    # Delhi is out of range
+        r = polso_cloud.cpcb_nearby(None, 17.44, 78.35)                           # no key: sample key, 10 rows a page
+        self.assertEqual(r["state"], "Telangana")
+        self.assertEqual(len(r["stations"]), 1)                                    # Warangal + Delhi are out of range; ICRISAT is on page 2
         st = r["stations"][0]
         self.assertEqual(st["values"], [{"parameter": "PM2.5", "label": "PM2.5", "value": 55.0, "min": 30.0, "max": 88.0}])  # NA dropped
 
@@ -97,10 +98,8 @@ class CloudTests(unittest.TestCase):
         p = srv.server_address[1]
         ok = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{p}/api/openaq?lat=17.44&lon=78.35").read())
         self.assertEqual(len(ok["stations"]), 1)
-        try:
-            urllib.request.urlopen(f"http://127.0.0.1:{p}/api/cpcb?lat=17.44&lon=78.35"); self.fail("expected 503")
-        except urllib.error.HTTPError as e:
-            self.assertEqual(e.code, 503)
+        cp = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{p}/api/cpcb?lat=17.44&lon=78.35").read())
+        self.assertEqual(len(cp["stations"]), 1)                                   # works without a data.gov.in key
         srv.shutdown()
 
 if __name__ == "__main__":
