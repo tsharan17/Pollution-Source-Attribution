@@ -18,7 +18,7 @@ body.studio-embed .hdr .clock{font-size:18px}
 body.studio-embed .hdr #compass{width:29px;height:29px}
 body.studio-embed .shell{position:absolute;inset:0;display:grid;gap:8px;padding:8px;min-width:0;min-height:0;pointer-events:none}
 body.studio-embed .shell>*{min-width:0;min-height:0;pointer-events:auto}
-body.studio-embed .main{min-height:0}
+body.studio-embed .main{min-height:0;pointer-events:none}
 body.studio-embed .casebar{margin:0}
 body.studio-embed .timeline{margin:0;z-index:3}
 body.studio-embed .tour{z-index:4}
