@@ -3,6 +3,14 @@
   "cleanUrls": false,
   "rewrites": [
     {
+      "source": "/simulation/:path*",
+      "destination": "/public/simulation/:path*"
+    },
+    {
+      "source": "/data/:path*",
+      "destination": "/public/data/:path*"
+    },
+    {
       "source": "/((?!api/|src/|favicon\\.svg|public/).*)",
       "destination": "/index.html"
     }
