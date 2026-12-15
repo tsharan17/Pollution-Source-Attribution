@@ -327,3 +327,7 @@
 .oa-station b{display:grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:50%;background:var(--band);color:#071016;font:800 11px var(--mono);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .oa-station span{font:600 10px var(--font);color:#0b1a22;background:rgba(255,255,255,.88);padding:2px 6px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .oa-station.cpcb b{border-color:#ffd08a}
+.phase-count.live-every b{display:flex;align-items:center;gap:10px;font-size:clamp(34px,4vw,56px)}
+.live-dot{width:14px;height:14px;border-radius:50%;background:#49f0b9;box-shadow:0 0 0 0 rgba(73,240,185,.6);animation:live-pulse 1s ease-out infinite}
+@keyframes live-pulse{0%{box-shadow:0 0 0 0 rgba(73,240,185,.55)}100%{box-shadow:0 0 0 14px rgba(73,240,185,0)}}
+@media(prefers-reduced-motion:reduce){.live-dot{animation:none}}

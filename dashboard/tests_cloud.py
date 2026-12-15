@@ -75,7 +75,19 @@ class CloudTests(unittest.TestCase):
         self.assertLess(time.time() - t0, 0.5)     # the bridge never waits for the network
         time.sleep(1.5); up.stop = True
         self.assertEqual(up.state, "offline")
-        self.assertEqual(len(up.pending_samples), 4)   # decision samples are kept for later
+        self.assertEqual(len(up.pending_samples), 1)   # kept for later; at most one per 30 s (1 s decisions)
+
+    def test_4b_sample_throttle_off(self):
+        old, polso_cloud.SAMPLE_EVERY_S = polso_cloud.SAMPLE_EVERY_S, 0
+        try:
+            hub = polso_bridge.Hub()
+            up = polso_cloud.CloudUploader(dict(CFG, databaseURL=f"http://127.0.0.1:{free_port()}"), hub, {}, log=lambda m: None)
+            up.start()
+            for i in range(1, 50): hub.publish_packet(packet(i, i % 10 == 0, f"s{i}"))
+            time.sleep(1.5); up.stop = True
+            self.assertEqual(len(up.pending_samples), 4)   # every decision sample kept when not throttled
+        finally:
+            polso_cloud.SAMPLE_EVERY_S = old
 
     def test_5_openaq_nearby(self):
         r = polso_cloud.openaq_nearby("key", 17.44, 78.35)

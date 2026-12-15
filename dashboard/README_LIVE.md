@@ -20,20 +20,20 @@ Needs Python 3.9+ and `pyserial` (the launcher installs it). Internet is needed 
 STM32 (COM4, 115200) --text--> polso_bridge.py --JSON packets--> browser (Live pages)
 ```
 
-* The board prints one decision line every 5 s with firmware v1.2.1, every 30 s with v1.2 (`[t=..s] SOURCE: VEHICLE 87% | ...`) and, if its data log is on, one `D,...` line per second.
+* The board prints one decision line every second with firmware v1.2.2, every 5 s with v1.2.1, every 30 s with v1.2 (`[t=..s] SOURCE: VEHICLE 87% | ...`) and, if its data log is on, one `D,...` line per second.
   The bridge sends the single character `g` only if no data lines arrive (same as PolSo Studio) so the raw values are available.
-* Each decision becomes one packet: source + confidence from the decision line, PM1/PM2.5/PM10, raw gas resistance (median), T, RH, pressure and the MQ output averaged over the board's 60 s decision window. Between decisions a heartbeat packet (last 15 s) is sent every 15 s.
-* A packet is also sent every 15 s as a heartbeat, so the page does not go "stale" during warm-up and baseline.
+* Each decision becomes one packet: source + confidence from the decision line (the board's own 60 s window), plus the CURRENT readings (PM1/PM2.5/PM10, gas resistance, T, RH, pressure, MQ; last 3 s). With v1.2.1/v1.2 a packet with the current readings is also sent every second between decisions; with v1.2.2 the decisions themselves arrive every second.
+* During warm-up and baseline a packet with the current readings is sent every second.
 * The board's raw text is saved in `bridge_logs\` (so nothing is lost while the bridge owns the port).
 * If the board restarts (banner, or its clock going backwards) a new boot id is started automatically.
 
 ## What the pages mean here (read before presenting)
 
 * **Source Attribution** shows the board's own v1.2 decision. Categories: vehicle exhaust, biomass burning, dust, others, background (= CLEAN), uncertain, unknown (= novelty gate). *Industrial is not supported in v1.2.*
-* **PM values** are the PMS7003 *atmospheric* channels averaged over the 60 s window (not the board's calibrated 5-min PM2.5 shown in PuTTY).
+* **PM values** are the PMS7003 *atmospheric* channels over the last 3 s (not the board's calibrated 5-min PM2.5 shown in PuTTY).
 * **Gas resistance** is the median of the valid heater steps in the window. It is raw resistance, not a concentration, and it depends on the heater step.
 * **Temperature** is the BME688 reading, which is self-heated (the firmware subtracts about 6.5 C internally; the dashboard shows the raw sensor value).
-* **Windows overlap**: the board decides on 60 s windows every 30 s, so consecutive samples share data (55 s of overlap with v1.2.1's 5 s updates, 30 s with v1.2).
+* **Windows overlap**: each decision uses the last 60 s, so consecutive decisions share data (59 s of overlap with v1.2.2, 55 s with v1.2.1, 30 s with v1.2). The cloud history stores one decision sample per 30 s.
 * **No GPS**: this node has none. Samples are listed, charted and exported without coordinates unless you give a fixed site position. The map and 3D view only draw positioned samples.
 * **Replay** packets are real recorded data but not live, so they are labelled TEST FIXTURE. The recorded session was made with the v1.1 firmware (its decisions are the old simulation-only model).
 * The Twin pages (digital-twin simulation) are the collaborator's simulation and are unrelated to the board.
@@ -88,7 +88,7 @@ python tests_bridge.py                                                          
 
 ## Update rate
 
-The live readings (PM1/2.5/10, BME688, MQ) refresh **every 1 s**. The source label and confidence still change every 5 s, because each decision is made from a 60 s window. Change the refresh with `--update-s N` (for example `EXTRA=--update-s 2` in the launcher).
+The live readings (PM1/2.5/10, BME688, MQ) refresh **every 1 s**. With firmware v1.2.2 the source label and confidence also change every second (each decision still uses the last 60 s); with v1.2.1 they change every 5 s. Change the refresh with `--update-s N` (for example `EXTRA=--update-s 2` in the launcher).
 
 
 ## View on your phone (Vercel + Firebase)

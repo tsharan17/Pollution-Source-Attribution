@@ -254,6 +254,7 @@ class Translator:
         self.n_decisions = 0
         self.decision_s = 5           # v1.2.1 default; the board's "a decision every N s" line or the gap between decisions corrects it
         self.last_decision_t = None   # board seconds of the previous decision, to measure the interval
+        self.last_decision_at = 0.0   # laptop time of the previous decision
         self.mq_clean_mv = None       # from ">> baseline learned (MQ clean N mV)"
         self.new_boot("bridge start")
 
@@ -328,7 +329,10 @@ class Translator:
         self.since.append(row)
         self.window.append(row)
         self.last_d_at = now
-        if now - self.last_packet_at >= HEARTBEAT_S and self.window:
+        # with 1 s decisions (v1.2.2) the decision packets already refresh the readings every second;
+        # a heartbeat is only needed when decisions are slower or have stopped
+        decisions_live = self.decision_s <= 1 and now - self.last_decision_at < 2.5
+        if not decisions_live and now - self.last_packet_at >= HEARTBEAT_S and self.window:
             self.emit(now, None, complete=False)
 
     # ---- decisions --------------------------------------------------------------------
@@ -339,6 +343,7 @@ class Translator:
         if self.last_decision_t is not None and 0 < t_s - self.last_decision_t <= 120:
             self.decision_s = t_s - self.last_decision_t
         self.last_decision_t = t_s
+        self.last_decision_at = now
         cat = CATEGORY.get(label)
         if cat is None:
             return
@@ -373,9 +378,9 @@ class Translator:
 
     # ---- packet builder -----------------------------------------------------------------
     def emit(self, now, attr, complete, sample_id=None, info=None):
-        # a decision describes the board's last 60 s window, so its sample uses those 60 s of rows;
-        # in-between refreshes show the last few seconds
-        rows = list(self.window) if complete else list(self.window)[-HEARTBEAT_ROWS:]
+        # every packet shows the CURRENT readings (last few seconds), so values never jump between a 60 s
+        # average and a live value; the decision itself is the board's own, from its 60 s window
+        rows = list(self.window)[-HEARTBEAT_ROWS:]
         if not rows:
             return
         last = rows[-1]

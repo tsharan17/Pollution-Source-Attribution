@@ -59,6 +59,8 @@ def _http(method, url, body=None, headers=None, timeout=10, form=False):
 
 
 # --------------------------------------------------------------------------------------
+SAMPLE_EVERY_S = 30   # one stored history sample per 30 s, whatever the decision rate
+
 class CloudUploader(threading.Thread):
     """Subscribes to the bridge Hub and mirrors packets + status into Firebase."""
 
@@ -72,6 +74,7 @@ class CloudUploader(threading.Thread):
         self.hub, self.info, self.log = hub, info, log
         self.token, self.refresh, self.token_exp, self.uid = None, None, 0.0, None
         self.pending_samples = []        # complete decision samples not yet uploaded
+        self.last_sample_at = 0.0
         self.latest, self.status, self.dirty_status = None, None, False
         self.state = "starting"          # starting / ok / offline / auth-error
         self.last_error = None
@@ -185,7 +188,10 @@ class CloudUploader(threading.Thread):
         elif kind == "packet":
             pkt = json.loads(text)
             self.latest = pkt                      # only the newest refresh is kept
-            if pkt.get("observation", {}).get("complete"):
+            # history: at most one stored decision sample per 30 s (v1.2.2 decides every second; storing
+            # all of them would fill the free Firebase plan in about two weeks)
+            if pkt.get("observation", {}).get("complete") and time.time() - self.last_sample_at >= SAMPLE_EVERY_S:
+                self.last_sample_at = time.time()
                 self.pending_samples.append((self.sample_key(pkt), pkt))
                 self.pending_samples = self.pending_samples[-2000:]
 
