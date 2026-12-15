@@ -62,6 +62,8 @@ RE_BOOT = re.compile(r">>\s+PolSo\s+(v[\d.]+)")
 RE_EVERY = re.compile(r"a decision every (\d+) s")           # v1.2: 30 s, v1.2.1: 5 s
 RE_MQCLEAN = re.compile(r"MQ clean (\d+) mV")
 HEARTBEAT_S = 1.0          # live sensor refresh (PM / BME688 / MQ); --update-s changes it
+RUN_START_T = 380          # board t (s) when RUNNING starts: warm-up 180 s + baseline 200 s
+FIRST_WINDOW_S = 60        # the first decision needs one full 60 s window
 DEFAULT_SITE_URL = "https://pollution-source-attribution-websit.vercel.app"  # the permanent dashboard link (override: siteURL in cloud_config.json)
 HEARTBEAT_ROWS = 3         # a refresh averages the last 3 s of rows (PMS7003 sends 1 frame/s)
 
@@ -109,7 +111,8 @@ class Hub:
 
     def publish_status(self, state, text, **extra):
         with self.lock:
-            self.status = dict(extra, state=state, text=text, at=round(time.time(), 3))
+            at = extra.pop("at", None)
+            self.status = dict(extra, state=state, text=text, at=round(at if at is not None else time.time(), 3))
             msg = json.dumps(self.status, separators=(",", ":"))
             for q in list(self.clients):
                 q.put(("status", None, msg))
@@ -245,6 +248,7 @@ class Translator:
         self.seq = 0
         self.prev_ms = None
         self.last_decision_t = None
+        self.run_start_t = None
         self.since = []                       # D rows since the last decision
         self.window = collections.deque(maxlen=60)
         self.phase = "starting"
@@ -255,6 +259,7 @@ class Translator:
         self.decision_s = 5           # v1.2.1 default; the board's "a decision every N s" line or the gap between decisions corrects it
         self.last_decision_t = None   # board seconds of the previous decision, to measure the interval
         self.last_decision_at = 0.0   # laptop time of the previous decision
+        self.run_start_t = None       # board seconds when the RUNNING phase began
         self.mq_clean_mv = None       # from ">> baseline learned (MQ clean N mV)"
         self.new_boot("bridge start")
 
@@ -304,6 +309,7 @@ class Translator:
             return
         if line.startswith(">>") and "baseline learned" in line:
             self.phase = "running"
+            self.run_start_t = None   # set from the next [t=..] line
             m = RE_EVERY.search(line)
             if m:
                 self.decision_s = int(m.group(1))
@@ -319,7 +325,7 @@ class Translator:
             return
         m = RE_STATE.match(line)
         if m:
-            self.on_state(m.group(2), now)
+            self.on_state(m.group(2), now, int(m.group(1)))
 
     # ---- raw data lines ---------------------------------------------------------------
     def on_d(self, row, now):
@@ -370,10 +376,23 @@ class Translator:
                                 phase="running", label=label, confidence=pct, every_s=self.decision_s, t_s=t_s,
                                 mq_clean_mv=self.mq_clean_mv, **{k: v for k, v in info.items() if k in ("shares", "ten_min", "pm25_board")})
 
-    def on_state(self, what, now):
+    def on_state(self, what, now, t_s=None):
         cat = CATEGORY[what]
         self.emit(now, {"category": cat, "confidence": None,
                         "modelVersion": f"PolSo {self.fw_version}" if self.fw_version else "PolSo firmware"}, complete=False)
+        # After the baseline the board prints "[t=..s] WARMING" once per decision step until its first 60 s
+        # window is full. That is NOT the heater warm-up: keep the dashboard on step 3 with a countdown.
+        # Board clock: warm-up 180 s + baseline 200 s, so running starts at t = 380 s (or when we saw
+        # "baseline learned"). A bridge started late still recognises this from t >= 380.
+        if what == "WARMING" and t_s is not None and (self.phase == "running" or t_s >= RUN_START_T):
+            if self.run_start_t is None:
+                self.run_start_t = RUN_START_T if self.phase != "running" else t_s - 1
+            self.phase = "running"
+            left = max(0, FIRST_WINDOW_S - (t_s - self.run_start_t))
+            self.hub.publish_status("running", f"Baseline learned · collecting the first 60 s window, first decision in about {left} s",
+                                    phase="running", every_s=self.decision_s, first=True, mq_clean_mv=self.mq_clean_mv,
+                                    at=now - (t_s - self.run_start_t))
+            return
         self.hub.publish_status("warming" if what == "WARMING" else "fault", "Board: " + what.lower().replace("-", " "))
 
     # ---- packet builder -----------------------------------------------------------------
