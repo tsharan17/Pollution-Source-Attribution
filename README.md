@@ -9,6 +9,8 @@
 **A low-cost sensor node that tells what kind of source is polluting the air, on the microcontroller itself.**<br>
 Clean air, vehicle exhaust, biomass smoke, dust or other, decided on an STM32 with no cloud needed.
 
+🏁 **Finalist**, InnovateX, Techfest 2026-27, IIT Bombay
+
 [![Live](https://img.shields.io/badge/live-open%20the%20app-2ea44f?style=for-the-badge)](https://pollution-source-attribution-websit.vercel.app)
 
 [![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -17,7 +19,6 @@ Clean air, vehicle exhaust, biomass smoke, dust or other, decided on an STM32 wi
 ![trained on: real recordings](https://img.shields.io/badge/trained%20on-real%20recordings-2ea44f)
 ![window accuracy: 87 percent on unseen sessions](https://img.shields.io/badge/window%20accuracy-87%20percent%20on%20unseen%20sessions-brightgreen)
 ![dashboard: Vercel and Firebase](https://img.shields.io/badge/dashboard-Vercel%20and%20Firebase-000000?logo=vercel&logoColor=white)
-![awards: InnovateX finalist](https://img.shields.io/badge/awards-InnovateX%20finalist-d4a017)
 
 **[See it](#see-it)** · **[Results](#results)** · **[Run it yourself](#run-it-yourself)** · **[Build guide](docs/BUILD_GUIDE.md)**
 
@@ -41,11 +42,7 @@ Clean air, vehicle exhaust, biomass smoke, dust or other, decided on an STM32 wi
 
 ## Contents
 
-[Achievements](#achievements) · [The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [Results](#results) · [Firmware versions](#firmware-versions) · [Run it yourself](#run-it-yourself) · [Tests](#tests) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Team](#team) · [Tech stack](#tech-stack) · [Licence](#licence)
-
-## Achievements
-
-🏁 **Finalist**, InnovateX, Techfest 2026-27, IIT Bombay (Theme 2: rising AQI in modern cities)
+[The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [Results](#results) · [Firmware versions](#firmware-versions) · [Run it yourself](#run-it-yourself) · [Tests](#tests) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Team](#team) · [Tech stack](#tech-stack) · [Licence](#licence)
 
 ## The problem
 
